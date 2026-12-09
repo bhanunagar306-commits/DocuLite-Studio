@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="DocuLite Studio — Free document workspace for viewing, editing, converting, organizing and compressing files locally in your browser." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <title>DocuLite Studio — Universal Document Workspace</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Client-Side Document Processing Libraries (Zero Server Cost) -->
+  <!-- PDF.js for PDF rendering & page rasterization -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- pdf-lib for PDF creation, compression assembly, merge & split -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <!-- Mammoth.js for Word (.docx) rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- SheetJS (xlsx) for Excel (.xlsx, .xls, .csv) rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- JSZip for PowerPoint (.pptx) & Office XML compression -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- OCR engine (loaded online first; browser caches it after first use) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for document preview */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    /* Word document preview typography */
+    .docx-preview h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .docx-preview h2 { font-size: 1.35rem; font-weight: 600; margin-top: 1.25rem; margin-bottom: 0.5rem; }
+    .docx-preview p { margin-bottom: 0.75rem; line-height: 1.65; }
+    .docx-preview table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+    .docx-preview td, .docx-preview th { border: 1px solid #cbd5e1; padding: 0.5rem; }
+    /* Excel table styling */
+    .excel-preview table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .excel-preview th, .excel-preview td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .dark .excel-preview th, .dark .excel-preview td {
+      border-color: #334155;
+    }
+    .excel-preview tr:nth-child(even) {
+      background-color: rgba(148, 163, 184, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand Logo & Privacy Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-indigo-500/20">
+          DL
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight">DocuLite Studio</h1>
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              Free Core Tools
+            </span>
+            <span class="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Local-first document tools
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Free Core Tools • Optional Rewarded Pro • View, Edit, Convert & Organize</p>
+        </div>
+      </div>
+
+      <!-- Wallet, Pro Pass Timer & Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Active Pro Pass Countdown Pill (Hidden until unlocked) -->
+        <div id="proPassBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-sm">
+          <span>⚡ Pro Pass:</span>
+          <span id="proPassTimer" class="font-mono">30:00</span>
+        </div>
+
+        <!-- Credits Pill -->
+        <div id="creditsBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-semibold">
+          <span>✓</span>
+          <span id="creditCountDisplay">Free</span>
+          <span class="hidden sm:inline">Free Tools</span>
+        </div>
+
+        <!-- Earn Credits / Unlock Pro Button -->
+        <button onclick="openRewardedAdModal('manual')" id="earnMoreBtn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>Unlock Pro</span>
+          <span id="headerProgressPill" class="hidden px-1.5 py-0.5 text-[10px] rounded-md bg-white/20 font-bold">0/2 Ads</span>
+        </button>
+
+        <!-- How Monetization & Store Works Guide -->
+        <button onclick="toggleGuideModal(true)" title="Creator & Store Setup Guide" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Free access and transparent rewarded unlock banner -->
+    <div class="mb-5 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-indigo-500/10 to-violet-500/10 border border-emerald-500/25 dark:border-emerald-400/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-extrabold tracking-wide uppercase text-[10px] shrink-0">FREE CORE</span>
+        <span class="font-medium text-slate-700 dark:text-slate-200">
+          <strong>No subscription or payment required.</strong> Core tools are free. Optional rewarded ads unlock a temporary Pro Pass. File processing is performed on your device where supported.
+        </span>
+      </div>
+      <button onclick="togglePrivacyModal(true)" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0">
+        Privacy & Free Promise →
+      </button>
+    </div>
+    
+    <!-- Tool Navigation Tabs -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
+      <button id="tab-viewer" onclick="switchStudioTab('viewer')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2">
+        <span>👁️</span>
+        <span>Doc Viewer <span class="hidden lg:inline text-[11px] opacity-80">(Free)</span></span>
+      </button>
+      <button id="tab-compressor" onclick="switchStudioTab('compressor')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
+        <span>🗜️</span>
+        <span>Smart Compressor</span>
+      </button>
+      <button id="tab-img2pdf" onclick="switchStudioTab('img2pdf')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
+        <span>🖼️</span>
+        <span>Image to PDF</span>
+      </button>
+      <button id="tab-mergesplit" onclick="switchStudioTab('mergesplit')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
+        <span>📑</span>
+        <span>PDF Merge & Split</span>
+      </button>
+      <button id="tab-pdfstudio" onclick="switchStudioTab('pdfstudio')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
+        <span>🛠️</span><span>PDF Editor & Tools</span>
+      </button>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBox" class="hidden mb-5 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between shadow-sm transition-all">
+      <span id="toastMessage"></span>
+      <button onclick="hideToast()" class="ml-4 text-xs font-bold opacity-70 hover:opacity-100">✕</button>
+    </div>
+
+    <!-- =====================================================================
+         PANEL 1: UNIVERSAL DOCUMENT VIEWER (100% FREE & AD-FREE FOR HABIT)
+    ====================================================================== -->
+    <section id="panel-viewer" class="studio-panel space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold">Universal Document Viewer</h2>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Free</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Open PDF, Word (.docx), Excel (.xlsx, .xls, .csv), and PowerPoint (.pptx) directly in your browser without MS Office.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="generateSampleFile('pdf')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Try Sample PDF</button>
+            <button onclick="generateSampleFile('docx')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Try Sample Word</button>
+            <button onclick="generateSampleFile('xlsx')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Try Sample Excel</button>
+          </div>
+        </div>
+
+        <!-- Dropzone -->
+        <label id="viewerDropzone" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 transition p-4 text-center">
+          <div class="text-3xl mb-2">📂</div>
+          <p class="text-sm font-semibold">Click to open or drag & drop any document here</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Supports PDF, DOCX, XLSX, XLS, CSV, PPTX • Processed 100% on your device</p>
+          <input id="viewerFileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx" class="hidden" />
+        </label>
+
+        <!-- Viewer Controls & Output Container -->
+        <div id="viewerWorkspace" class="hidden mt-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="viewerFileBadge" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold uppercase">PDF</span>
+              <span id="viewerFileName" class="text-sm font-semibold truncate max-w-[200px] sm:max-w-md">document.pdf</span>
+              <span id="viewerFileSize" class="text-xs text-slate-500 dark:text-slate-400">(0 KB)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div id="pdfZoomControls" class="hidden items-center gap-1.5">
+                <button onclick="changePdfZoom(-0.2)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold">−</button>
+                <span id="pdfZoomLabel" class="text-xs font-mono px-1">100%</span>
+                <button onclick="changePdfZoom(0.2)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold">+</button>
+              </div>
+              <button onclick="sendCurrentFileToCompressor()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                🗜️ Compress This File
+              </button>
+            </div>
+          </div>
+
+          <!-- Excel Sheet Tabs -->
+          <div id="excelSheetTabs" class="hidden flex flex-wrap gap-1.5"></div>
+
+          <!-- Render Area -->
+          <div id="viewerRenderContainer" class="w-full max-h-[68vh] overflow-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 sm:p-6"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PANEL 2: SMART DOCUMENT COMPRESSOR (STANDARD + PRO QUALITY HOOKS)
+    ====================================================================== -->
+    <section id="panel-compressor" class="studio-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold">Smart Document & Office Compressor</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Shrink PDF, Word (.docx), Excel (.xlsx), and PowerPoint (.pptx) files from MBs to KBs for exam forms and email uploads.</p>
+          </div>
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
+            Standard: <strong class="text-slate-800 dark:text-slate-200">1 Credit</strong> • Pro Quality / Target KB: <strong class="text-amber-600 dark:text-amber-400">Pro Pass</strong>
+          </div>
+        </div>
+
+        <!-- File Upload -->
+        <label class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 transition p-4 text-center">
+          <div class="text-2xl mb-1.5">🗜️</div>
+          <p id="compSelectedLabel" class="text-sm font-semibold">Select PDF, DOCX, XLSX, or PPTX to Compress</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Zero upload wait time • Instant local compression</p>
+          <input id="compFileInput" type="file" accept=".pdf,.docx,.xlsx,.pptx" class="hidden" />
+        </label>
+
+        <!-- Compression Presets & Fine-Tune Controls -->
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-5">
+          
+          <!-- Left: Mode Presets -->
+          <div class="lg:col-span-2 space-y-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Choose Compression Preset</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Max Shrink -->
+              <button type="button" id="preset-extreme" onclick="selectCompressionLevel('extreme')" class="comp-preset-btn p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 text-left transition hover:border-indigo-400">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm">Max Shrink</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">1 Credit</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Smallest possible KB size for strict govt/exam portals.</p>
+              </button>
+
+              <!-- Balanced (Default) -->
+              <button type="button" id="preset-balanced" onclick="selectCompressionLevel('balanced')" class="comp-preset-btn p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 text-left transition">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm">Balanced</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">1 Credit</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Best mix of crisp readable text and 50–70% size reduction.</p>
+              </button>
+
+              <!-- Ultra HD Pro (Smart Ad Hook) -->
+              <button type="button" id="preset-ultrahd" onclick="selectCompressionLevel('ultrahd')" class="comp-preset-btn p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 text-left transition hover:border-amber-400 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm flex items-center gap-1">⚡ Ultra HD Pro</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">Pro / 2 Cr</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">High-DPI print clarity + exact Target KB size control.</p>
+              </button>
+            </div>
+
+            <!-- Basic & Pro Conversion Settings -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Fine-Tune Output Settings</span>
+                <span id="compCostIndicator" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Free</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Image Quality Slider -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span>Image Quality</span>
+                    <span id="qualityValLabel" class="font-mono font-bold">72%</span>
+                  </div>
+                  <input id="compQualitySlider" type="range" min="25" max="95" value="72" oninput="onCustomSliderChange()" class="w-full accent-indigo-600" />
+                </div>
+
+                <!-- Resolution Scale Slider -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span>Resolution Scale</span>
+                    <span id="scaleValLabel" class="font-mono font-bold">1.2x</span>
+                  </div>
+                  <input id="compScaleSlider" type="range" min="0.6" max="2.0" step="0.1" value="1.2" oninput="onCustomSliderChange()" class="w-full accent-indigo-600" />
+                </div>
+
+                <!-- Target Max Size in KB (Pro Feature) -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span>Target Max KB <span class="text-amber-600 font-bold">(Pro)</span></span>
+                    <span class="text-[11px] text-slate-400">Optional</span>
+                  </div>
+                  <input id="targetKbInput" type="number" min="20" max="50000" placeholder="e.g. 200" oninput="onCustomSliderChange()" class="w-full px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Action & Result Card -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4">
+            <div>
+              <h3 class="text-sm font-bold mb-2">Compression Summary</h3>
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-800">
+                  <span class="text-slate-500">Original Size:</span>
+                  <span id="origSizeText" class="font-mono font-semibold">—</span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-800">
+                  <span class="text-slate-500">Compressed Size:</span>
+                  <span id="newSizeText" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">—</span>
+                </div>
+                <div class="flex justify-between py-1.5">
+                  <span class="text-slate-500">Space Saved:</span>
+                  <span id="savedPercentText" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="compProgressWrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-[11px] font-medium">
+                <span id="compProgressLabel">Optimizing pages...</span>
+                <span id="compProgressPct">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="compProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <button onclick="handleCompressClick()" id="compressActionBtn" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-bold shadow-md shadow-indigo-500/20 transition">
+                🗜️ Compress & Download
+              </button>
+              <button onclick="triggerManualDownload()" id="reDownloadBtn" class="hidden w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                ⬇️ Download Compressed File Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PANEL 3: IMAGE TO PDF STUDIO
+    ====================================================================== -->
+    <section id="panel-img2pdf" class="studio-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold">Image to PDF Studio</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Combine JPG, PNG, or WebP photos into a clean, single PDF for assignments, receipts, and ID submissions.</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Free (Free with Pro Pass)</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 space-y-4">
+            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 transition p-4 text-center">
+              <span class="text-2xl mb-1">🖼️</span>
+              <span class="text-sm font-semibold">+ Add Images (JPG, PNG, WebP)</span>
+              <span class="text-xs text-slate-500">Select multiple files at once • Reorder below before converting</span>
+              <input id="img2pdfInput" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleImageSelection(event)" class="hidden" />
+            </label>
+
+            <!-- Selected Image Queue -->
+            <div id="imageQueueContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+          </div>
+
+          <!-- PDF Page Settings -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <h3 class="text-sm font-bold">PDF Layout Settings</h3>
+              <div>
+                <label class="block text-xs font-medium mb-1">Page Size</label>
+                <select id="pdfPageSizeSelect" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                  <option value="a4">A4 Standard (Recommended)</option>
+                  <option value="letter">US Letter</option>
+                  <option value="fit">Fit to Original Image Size</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Page Margin</label>
+                <select id="pdfMarginSelect" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                  <option value="20">Clean White Margin (20pt)</option>
+                  <option value="0">Full Bleed (No Margin)</option>
+                  <option value="40">Wide Academic Margin (40pt)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Image Compression</label>
+                <select id="imgPdfQualitySelect" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                  <option value="0.82">Balanced (Good Quality + Small Size)</option>
+                  <option value="0.95">High Quality (Sharp Text)</option>
+                  <option value="0.55">Compact (Minimum File Size)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-3">
+              <button onclick="convertImagesToPdf()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md transition">
+                📄 Create & Download PDF
+              </button>
+              <button onclick="clearSelectedImages()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                Clear All Images
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PANEL 4: PDF MERGE & SPLIT
+    ====================================================================== -->
+    <section id="panel-mergesplit" class="studio-panel hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        <!-- Merge PDFs Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold">Merge Multiple PDFs</h3>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">1 Credit</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Combine 2 or more PDF files into a single unified document in seconds.</p>
+            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 p-4 text-center">
+              <span class="text-2xl mb-1">🔗</span>
+              <span class="text-xs font-semibold">Select 2+ PDF Files to Merge</span>
+              <input id="mergePdfInput" type="file" accept=".pdf" multiple onchange="handleMergePdfSelect(event)" class="hidden" />
+            </label>
+            <ul id="mergeFileList" class="text-xs space-y-1.5 text-slate-600 dark:text-slate-300"></ul>
+          </div>
+          <button onclick="executeMergePdfs()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">
+            🔗 Merge & Download PDF
+          </button>
+        </div>
+
+        <!-- Split / Extract Pages Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold">Extract / Split PDF Pages</h3>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">1 Credit</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Extract specific pages (e.g., <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">1-3, 5</code>) into a separate PDF file.</p>
+            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 p-4 text-center">
+              <span class="text-2xl mb-1">✂️</span>
+              <span id="splitPdfLabel" class="text-xs font-semibold">Select a PDF File to Split</span>
+              <input id="splitPdfInput" type="file" accept=".pdf" onchange="handleSplitPdfSelect(event)" class="hidden" />
+            </label>
+            <div>
+              <label class="block text-xs font-medium mb-1">Pages to Extract (e.g. 1-2, 4)</label>
+              <input id="splitRangeInput" type="text" placeholder="1-3, 5" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
+            </div>
+          </div>
+          <button onclick="executeSplitPdf()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">
+            ✂️ Extract & Download PDF
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  <!-- =====================================================================
+       PANEL 5: PDF EDITOR, PAGE ORGANIZER & PRODUCTIVITY TOOLS
+  ====================================================================== -->
+  <section id="panel-pdfstudio" class="studio-panel hidden space-y-5">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div><h2 class="text-lg font-bold">PDF Editor & Page Organizer</h2><p class="text-xs text-slate-500 mt-1">Reorder, rotate, duplicate, delete, extract, watermark, number and export PDF pages.</p></div>
+        <label class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">Open PDF<input id="pdfStudioInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadPdfStudioFile(event)"></label>
+      </div>
+      <p id="pdfStudioFileLabel" class="text-xs text-slate-500 mb-4">No PDF selected. Select a PDF to start editing.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="pdfStudioMove(-1)" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Move Up</button>
+            <button onclick="pdfStudioMove(1)" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Move Down</button>
+            <button onclick="pdfStudioRotate(-90)" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Rotate −90°</button>
+            <button onclick="pdfStudioRotate(90)" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Rotate +90°</button>
+            <button onclick="pdfStudioDuplicate()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Duplicate</button>
+            <button onclick="pdfStudioDelete()" class="px-3 py-2 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-semibold">Delete Page</button>
+          </div>
+          <div id="pdfPageList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 min-h-32 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3">
+            <p class="col-span-full text-xs text-slate-400 text-center py-8">PDF page thumbnails will appear here.</p>
+          </div>
+          <p class="text-[11px] text-slate-500">Select a thumbnail before using page actions. Editing rebuilds a new PDF; original file remains unchanged.</p>
+        </div>
+        <div class="space-y-4">
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+            <h3 class="text-sm font-bold">Watermark & Page Numbers</h3>
+            <input id="pdfWatermarkText" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs" placeholder="Watermark text">
+            <label class="block text-xs">Opacity <input id="pdfWatermarkOpacity" type="range" min="10" max="80" value="25" class="w-full"></label>
+            <button onclick="pdfStudioApplyWatermark()" class="w-full px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Apply Watermark</button>
+            <label class="block text-xs">Page number position
+              <select id="pdfPageNumberPosition" class="mt-1 w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700"><option value="bottom-center">Bottom center</option><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option><option value="top-center">Top center</option></select>
+            </label>
+            <button onclick="pdfStudioAddPageNumbers()" class="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Add Page Numbers</button>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+            <h3 class="text-sm font-bold">Text Stamp / Signature</h3>
+            <input id="pdfStampText" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs" placeholder="Type note or signature">
+            <button onclick="pdfStudioAddStamp()" class="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Stamp All Pages</button>
+            <div class="space-y-2"><p class="text-[11px] text-slate-500">Draw signature (visual signature only; not a certificate-based digital signature).</p><canvas id="pdfSignatureCanvas" width="560" height="150" class="w-full h-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white touch-none"></canvas><div class="flex gap-2"><button onclick="clearPdfSignature()" class="flex-1 px-2 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs">Clear</button><button onclick="pdfStudioApplySignature()" class="flex-1 px-2 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Add Signature</button></div></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2">
+            <h3 class="text-sm font-bold">Extract & Export</h3>
+            <input id="pdfTextSearch" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs" placeholder="Search text in PDF">
+            <button onclick="pdfStudioSearchText()" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Find Text in PDF</button>
+            <button onclick="pdfStudioExtractText()" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Extract Text to .txt</button>
+            <button onclick="pdfStudioOcr()" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">OCR Scanned PDF (English)</button>
+            <button onclick="pdfStudioExportDocx()" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">PDF Text to Word (.docx)</button>
+            <button onclick="pdfStudioExportImages()" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Export Pages as PNGs</button>
+            <button onclick="pdfStudioDownload()" class="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Download Edited PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+      <h2 class="text-lg font-bold mb-2">Office Quick Tools</h2>
+      <p class="text-xs text-slate-500 mb-3">Open a DOCX/XLSX/CSV from the Viewer tab first, then use these export options.</p>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="exportCurrentOfficeText()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Export Word / CSV text</button>
+        <button onclick="downloadCurrentOfficeAsCopy()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Download original copy</button>
+        <button onclick="showRecentFiles()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Recent file history</button>
+      </div>
+      <div id="recentFilesList" class="mt-3 text-xs text-slate-500"></div>
+    </div>
+  </section>
+
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>✅ <strong>Free core tools</strong> • 🔒 <strong>Local document processing where supported</strong></span>
+      <div class="flex items-center gap-4">
+        <button onclick="togglePrivacyModal(true)" class="text-slate-600 dark:text-slate-300 font-semibold hover:underline">Privacy Policy</button>
+        <button onclick="toggleGuideModal(true)" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Creator & Store Setup →</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       PRIVACY POLICY & 100% FREE PROMISE MODAL (REQUIRED FOR STORE & ADS)
+  ====================================================================== -->
+  <div id="privacyModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-lg font-extrabold">🔒 Privacy & Free Access</h3>
+        <button onclick="togglePrivacyModal(false)" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p><strong>1. Free access:</strong> Core tools are free. Temporary Pro features are unlocked by completing an optional rewarded ad; no subscription or direct payment is required.</p>
+        <p><strong>2. Local processing:</strong> Supported file operations run locally in your browser. The app loads some libraries from external CDNs, and the ad provider makes network requests. Verify the deployed build before processing sensitive documents.</p>
+        <p><strong>3. Local Browser Storage:</strong> Your theme preference and temporary Pro Pass timer are saved locally on your device using <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code>.</p>
+        <p><strong>4. Optional Sponsor Ads:</strong> To keep this tool completely free for everyone, two optional rewarded ads can unlock a temporary Pro Pass after the ad provider confirms completion.</p>
+      </div>
+      <div class="pt-2 text-right">
+        <button onclick="togglePrivacyModal(false)" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       REWARDED AD MODAL: 2 VERIFIED ADS = 30-MINUTE PRO PASS
+  ====================================================================== -->
+  <div id="rewardedAdModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+      
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 mb-1">
+            100% Free Rewarded Unlock
+          </span>
+          <h3 id="adModalTitle" class="text-lg font-extrabold">Choose Your Free Reward</h3>
+          <p id="adModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            No subscriptions or hidden fees. Each completed rewarded ad earns 1 credit. Two consecutive completed ads unlock a temporary Pro Pass. Leaving an ad early resets the two-ad Pro progress. A real ad provider must be connected.
+          </p>
+        </div>
+        <button onclick="closeRewardedAdModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+
+      <div class="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-3">
+        <div class="flex items-center justify-between"><strong class="text-sm">30-Minute Pro Pass</strong><span class="text-xs font-bold">2 rewarded ads</span></div>
+        <p id="proAdProgressText" class="text-xs text-slate-600 dark:text-slate-300">Pro Pass ke liye 2 rewarded ads complete karne honge. Har ad ka completion connected ad provider se verify hona zaroori hai.</p>
+        <button onclick="startRewardedAdFlow('propass')" id="optionBActionBtn" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold">▶ Watch Ad & Unlock Pro</button>
+        <p class="text-[11px] text-slate-500">Ad provider abhi configure nahi hai; integration ke baad ye button live rewarded ad open karega.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CREATOR & MICROSOFT STORE DEPLOYMENT GUIDE MODAL
+  ====================================================================== -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="text-lg font-extrabold">🚀 ₹0 Launch & Monetization Blueprint</h3>
+        <button onclick="toggleGuideModal(false)" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+          <strong class="text-emerald-800 dark:text-emerald-300">1. Why Users Return Repeatedly:</strong>
+          <p class="mt-1">Core viewing and document tools are free. Two genuine rewarded ads unlock the temporary <strong>30-Minute Pro Pass</strong>. No fake countdown is used to grant rewards.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+          <strong class="text-indigo-800 dark:text-indigo-300">2. Connecting a Real Ad Network (₹0 Cost):</strong>
+          <p class="mt-1">A rewarded-ad provider that supports web rewarded inventory must be selected and approved. Connect its official SDK to <code class="px-1 py-0.5 rounded bg-white dark:bg-slate-800">window.DocuLiteRewardedAds.showRewardedAd()</code>. The app only grants Pro when that adapter returns a verified completion. Ordinary display ads cannot be treated as rewarded ads.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+          <strong class="text-amber-800 dark:text-amber-300">3. Publishing on Microsoft Store (Free Developer ID):</strong>
+          <p class="mt-1">Add a <code class="px-1 py-0.5 rounded bg-white dark:bg-slate-800">manifest.json</code> and <code class="px-1 py-0.5 rounded bg-white dark:bg-slate-800">service-worker.js</code>, paste your live URL into <strong>PWABuilder.com</strong>, download the Windows <code class="px-1 py-0.5 rounded bg-white dark:bg-slate-800">.msixbundle</code>, and submit via your free individual Microsoft Partner Center account.</p>
+        </div>
+      </div>
+      <div class="pt-2 text-right">
+        <button onclick="toggleGuideModal(false)" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT (100% CLIENT-SIDE LOGIC)
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Global safety guard against unexpected script errors
+      window.addEventListener('error', function (e) {
+        console.warn('Handled runtime notice:', e.message);
+      });
+
+      // Configure PDF.js Worker safely
+      try {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      } catch (err) {
+        console.warn('PDF.js worker config warning:', err);
+      }
+
+      // =====================================================================
+      // STATE & PERSISTENT STORAGE (THEME & TEMPORARY PRO PASS)
+      // =====================================================================
+      const STORAGE_KEYS = {
+        CREDITS: 'doculite_credits_v2',
+        LAST_RESET: 'doculite_last_reset_v2',
+        PRO_EXPIRY: 'doculite_pro_expiry_v2',
+        PRO_AD_PROGRESS: 'doculite_pro_ad_progress',
+        THEME: 'doculite_theme_v2'
+      };
+
+      const DAILY_FREE_CREDITS = 3;
+      const PRO_PASS_MINUTES = 30;
+      const PRO_PASS_REQUIRED_ADS = 2;
+      const AD_CREDIT_REWARD = 1;
+
+      const state = {
+        credits: DAILY_FREE_CREDITS,
+        proExpiry: 0,
+        proAdProgress: 0, // Number of completed ads toward the 2-ad requirement
+        activeAdRewardType: null, // 'credits' | 'propass'
+        adTimerInterval: null,
+        proCountdownInterval: null,
+        // Viewer state
+        viewerFile: null,
+        viewerPdfDoc: null,
+        viewerPdfScale: 1.15,
+        viewerWorkbook: null,
+        // Compressor state
+        compFile: null,
+        compPreset: 'balanced',
+        lastCompressedBlob: null,
+        lastCompressedName: '',
+        // Image to PDF state
+        selectedImages: [],
+        // Merge/Split state
+        mergeFiles: [],
+        splitFile: null,
+        pdfStudioFile: null,
+        pdfStudioDoc: null,
+        pdfStudioSelected: 0,
+        pdfStudioPages: [],
+        recentFiles: []
+      };
+
+      function loadUserState() {
+        try {
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.getElementById('themeIcon').textContent = '☀️';
+          }
+
+          const now = Date.now();
+          const lastReset = parseInt(localStorage.getItem(STORAGE_KEYS.LAST_RESET) || '0', 10);
+          const twentyFourHours = 24 * 60 * 60 * 1000;
+
+          if (!lastReset || now - lastReset >= twentyFourHours) {
+            state.credits = DAILY_FREE_CREDITS;
+            localStorage.setItem(STORAGE_KEYS.CREDITS, String(state.credits));
+            localStorage.setItem(STORAGE_KEYS.LAST_RESET, String(now));
+          } else {
+            const storedCredits = parseInt(localStorage.getItem(STORAGE_KEYS.CREDITS) || '3', 10);
+            state.credits = isNaN(storedCredits) ? DAILY_FREE_CREDITS : storedCredits;
+          }
+
+          state.proExpiry = parseInt(localStorage.getItem(STORAGE_KEYS.PRO_EXPIRY) || '0', 10) || 0;
+          state.proAdProgress = parseInt(localStorage.getItem(STORAGE_KEYS.PRO_AD_PROGRESS) || '0', 10) || 0;
+          if (state.proAdProgress >= PRO_PASS_REQUIRED_ADS) {
+            state.proAdProgress = 0;
+          }
+        } catch (e) {
+          console.warn('LocalStorage unavailable, using in-memory state:', e);
+        }
+
+        updateWalletUI();
+        startProPassTicker();
+      }
+
+      function saveUserState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CREDITS, String(state.credits));
+          localStorage.setItem(STORAGE_KEYS.PRO_EXPIRY, String(state.proExpiry));
+          localStorage.setItem(STORAGE_KEYS.PRO_AD_PROGRESS, String(state.proAdProgress));
+        } catch (e) {
+          console.warn('Could not persist state:', e);
+        }
+        updateWalletUI();
+      }
+
+      function isProPassActive() {
+        return state.proExpiry > Date.now();
+      }
+
+      function updateWalletUI() {
+        const creditDisplay = document.getElementById('creditCountDisplay');
+        const proBadge = document.getElementById('proPassBadge');
+        const headerProgressPill = document.getElementById('headerProgressPill');
+
+        if (creditDisplay) creditDisplay.textContent = String(state.credits);
+
+        if (isProPassActive()) {
+          proBadge.classList.remove('hidden');
+          proBadge.classList.add('flex');
+        } else {
+          proBadge.classList.add('hidden');
+          proBadge.classList.remove('flex');
+        }
+
+        // Show verified rewarded-ad progress on the header button
+        if (state.proAdProgress > 0 && !isProPassActive()) {
+          headerProgressPill.textContent = `${state.proAdProgress}/${PRO_PASS_REQUIRED_ADS} Ads`;
+          headerProgressPill.classList.remove('hidden');
+        } else {
+          headerProgressPill.classList.add('hidden');
+        }
+
+        syncOptionBProgressUI();
+      }
+
+      function syncOptionBProgressUI() {
+        const badge = document.getElementById('optionBStepBadge');
+        const hint = document.getElementById('proAdProgressText');
+        const btn = document.getElementById('optionBActionBtn');
+        if (badge) badge.textContent = `${PRO_PASS_REQUIRED_ADS} rewarded ads required`;
+        if (hint) {
+          hint.textContent = state.proAdProgress > 0
+            ? `Ad ${state.proAdProgress}/2 verified. Each completed ad earns 1 credit. Complete one more ad for the 30-Minute Pro Pass.`
+            : 'Each completed ad earns 1 credit. Complete 2 ads consecutively to unlock a 30-Minute Pro Pass.';
+        }
+        if (btn && !btn.disabled) {
+          btn.textContent = `▶ Watch Ad (${Math.min(state.proAdProgress + 1, 2)}/2)`;
+        }
+      }
+
+      function startProPassTicker() {
+        if (state.proCountdownInterval) clearInterval(state.proCountdownInterval);
+        state.proCountdownInterval = setInterval(() => {
+          const timerEl = document.getElementById('proPassTimer');
+          if (!isProPassActive()) {
+            updateWalletUI();
+            return;
+          }
+          const remainingMs = Math.max(0, state.proExpiry - Date.now());
+          const totalSecs = Math.floor(remainingMs / 1000);
+          const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0');
+          const secs = String(totalSecs % 60).padStart(2, '0');
+          if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+        }, 1000);
+      }
+
+      // Core tools remain free; temporary Pro access is unlocked by a verified rewarded ad.
+      function consumeOperationCost(requiredCredits, reasonLabel) {
+        if (isProPassActive()) {
+          return true; // Unlimited during active 30-Min Pro Pass
+        }
+        if (state.credits >= requiredCredits) {
+          state.credits -= requiredCredits;
+          saveUserState();
+          return true;
+        }
+        openRewardedAdModal(reasonLabel || 'insufficient');
+        return false;
+      }
+
+      // =====================================================================
+      // REWARDED AD MODAL FLOW (TWO VERIFIED ADS -> 30-MINUTE PRO PASS)
+      // =====================================================================
+      function openRewardedAdModal(reason) {
+        const modal = document.getElementById('rewardedAdModal');
+        const title = document.getElementById('adModalTitle');
+        const subtitle = document.getElementById('adModalSubtitle');
+        syncOptionBProgressUI();
+
+        if (reason === 'pro_feature') {
+          title.textContent = 'Unlock Pro Quality & Target KB';
+          subtitle.textContent = 'Pro Quality & Custom Target KB unlock after two verified rewarded ads.';
+        } else if (reason === 'insufficient') {
+          title.textContent = 'Unlock Pro Features';
+          subtitle.textContent = 'Each fully completed ad earns 1 credit. Complete 2 ads consecutively to unlock Pro for 30 minutes.';
+        } else {
+          title.textContent = 'Get a Free Pro Pass';
+          subtitle.textContent = 'Earn 1 credit per fully completed ad. Complete 2 ads consecutively to unlock a 30-minute Pro Pass.';
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeRewardedAdModal() {
+        if (state.adTimerInterval) {
+          clearInterval(state.adTimerInterval);
+          state.adTimerInterval = null;
+        }
+        document.getElementById('rewardedAdModal').classList.add('hidden');
+      }
+
+      async function startRewardedAdFlow(rewardType) {
+        state.activeAdRewardType = rewardType || 'propass';
+        const adapter = window.DocuLiteRewardedAds;
+        if (!adapter || typeof adapter.showRewardedAd !== 'function') {
+          showToast('Rewarded ads abhi configure nahi hain. Real ad provider ka SDK connect karne ke baad Pro Pass unlock hoga. Demo countdown se reward nahi milega.', 'error');
+          return;
+        }
+        const button = document.getElementById('optionBActionBtn');
+        if (button) { button.disabled = true; button.textContent = 'Ad loading…'; }
+        try {
+          const result = await adapter.showRewardedAd();
+          const status = result === true ? 'completed'
+            : (result && typeof result === 'object' ? result.status : (result === false ? 'abandoned' : 'unavailable'));
+          if (status === 'completed') {
+            handleAdStepCompleted();
+          } else if (status === 'abandoned') {
+            // Leaving/skipping an ad breaks the consecutive 2-ad Pro sequence.
+            // Credits from previously completed ads are retained.
+            state.proAdProgress = 0;
+            saveUserState();
+            showToast('Ad beech mein chhod diya gaya. Pro Pass ke liye progress reset ho gayi; ab 2 ads dobara poore dekhein. Pehle mile credits safe hain.', 'info');
+          } else {
+            showToast('Ad available nahi hai. Aapki existing Pro Pass progress safe rakhi gayi hai.', 'info');
+          }
+        } catch (err) {
+          console.error('Rewarded ad error:', err);
+          showToast('Ad load nahi hua. Thodi der baad try karein.', 'error');
+        } finally {
+          if (button) { button.disabled = false; syncOptionBProgressUI(); }
+        }
+      }
+
+      function handleAdStepCompleted() {
+        // Every genuinely completed ad earns one credit, independently of Pro progress.
+        state.credits += AD_CREDIT_REWARD;
+        state.proAdProgress = Math.min(PRO_PASS_REQUIRED_ADS, state.proAdProgress + 1);
+        if (state.proAdProgress < PRO_PASS_REQUIRED_ADS) {
+          saveUserState();
+          syncOptionBProgressUI();
+          showToast(`+1 credit added. Pro Pass progress: ${state.proAdProgress}/2 ads. Complete one more ad for 30 minutes of Pro.`, 'success');
+          return;
+        }
+        state.proAdProgress = 0;
+        state.proExpiry = Date.now() + PRO_PASS_MINUTES * 60 * 1000;
+        saveUserState();
+        closeRewardedAdModal();
+        showToast('+1 credit added. Two completed ads verified — Pro Pass unlocked for 30 minutes!', 'success');
+      }
+
+      // =====================================================================
+      // NAVIGATION, THEME & TOAST UTILITIES
+      // =====================================================================
+      function switchStudioTab(tabName) {
+        document.querySelectorAll('.studio-panel').forEach((panel) => {
+          panel.classList.add('hidden');
+        });
+        document.querySelectorAll('.studio-tab-btn').forEach((btn) => {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'dark:text-slate-300');
+        });
+        const targetPanel = document.getElementById(`panel-${tabName}`);
+        const targetBtn = document.getElementById(`tab-${tabName}`);
+        if (targetPanel) targetPanel.classList.remove('hidden');
+        if (targetBtn) {
+          targetBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+          targetBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
+        }
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const isDark = html.classList.toggle('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        try {
+          localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+        } catch (e) {}
+      }
+
+      function toggleGuideModal(show) {
+        const modal = document.getElementById('guideModal');
+        if (modal) modal.classList.toggle('hidden', !show);
+      }
+
+      function togglePrivacyModal(show) {
+        const modal = document.getElementById('privacyModal');
+        if (modal) modal.classList.toggle('hidden', !show);
+      }
+
+      function showToast(message, type = 'info') {
+        const box = document.getElementById('toastBox');
+        const msg = document.getElementById('toastMessage');
+        if (!box || !msg) return;
+
+        box.className = 'mb-5 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between shadow-sm transition-all';
+        if (type === 'success') {
+          box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'dark:bg-emerald-950/70', 'dark:border-emerald-800', 'dark:text-emerald-200');
+        } else if (type === 'error') {
+          box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/70', 'dark:border-rose-800', 'dark:text-rose-200');
+        } else {
+          box.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-800', 'dark:bg-indigo-950/70', 'dark:border-indigo-800', 'dark:text-indigo-200');
+        }
+        msg.textContent = message;
+        box.classList.remove('hidden');
+      }
+
+      function hideToast() {
+        const box = document.getElementById('toastBox');
+        if (box) box.classList.add('hidden');
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      // =====================================================================
+      // TOOL 1: UNIVERSAL DOCUMENT VIEWER (PDF, DOCX, XLSX, CSV, PPTX)
+      // =====================================================================
+      const viewerInput = document.getElementById('viewerFileInput');
+      if (viewerInput) {
+        viewerInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            openDocumentInViewer(e.target.files[0]);
+          }
+        });
+      }
+
+      async function openDocumentInViewer(file) {
+        state.viewerFile = file;
+        try {
+          const history = JSON.parse(localStorage.getItem('doculite_recent_files') || '[]');
+          const next = [{name:file.name, type:file.type || 'unknown', size:file.size, openedAt:Date.now()}, ...history.filter(x => x.name !== file.name)].slice(0,12);
+          localStorage.setItem('doculite_recent_files', JSON.stringify(next));
+        } catch(e) {}
+        const ext = file.name.split('.').pop().toLowerCase();
+        const workspace = document.getElementById('viewerWorkspace');
+        const container = document.getElementById('viewerRenderContainer');
+        const badge = document.getElementById('viewerFileBadge');
+        const nameEl = document.getElementById('viewerFileName');
+        const sizeEl = document.getElementById('viewerFileSize');
+        const pdfControls = document.getElementById('pdfZoomControls');
+        const sheetTabs = document.getElementById('excelSheetTabs');
+
+        workspace.classList.remove('hidden');
+        badge.textContent = ext.toUpperCase();
+        nameEl.textContent = file.name;
+        sizeEl.textContent = `(${formatBytes(file.size)})`;
+        pdfControls.classList.add('hidden');
+        pdfControls.classList.remove('flex');
+        sheetTabs.classList.add('hidden');
+        container.innerHTML = '<div class="py-12 text-center text-sm text-slate-500">Rendering document locally...</div>';
+
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+
+          if (ext === 'pdf') {
+            pdfControls.classList.remove('hidden');
+            pdfControls.classList.add('flex');
+            state.viewerPdfScale = 1.15;
+            document.getElementById('pdfZoomLabel').textContent = '115%';
+            const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
+            state.viewerPdfDoc = await loadingTask.promise;
+            await renderPdfPages();
+          } else if (ext === 'docx') {
+            const result = await window.mammoth.convertToHtml({ arrayBuffer });
+            container.innerHTML = `<div class="docx-preview max-w-3xl mx-auto text-slate-800 dark:text-slate-200">${result.value || '<p>Empty document.</p>'}</div>`;
+          } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+            const workbook = window.XLSX.read(arrayBuffer, { type: 'array' });
+            state.viewerWorkbook = workbook;
+            renderExcelSheet(workbook.SheetNames[0]);
+            if (workbook.SheetNames.length > 1) {
+              sheetTabs.classList.remove('hidden');
+              sheetTabs.innerHTML = workbook.SheetNames.map(
+                (sheet) => `<button onclick="renderExcelSheet('${sheet.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">${sheet}</button>`
+              ).join('');
+            }
+          } else if (ext === 'pptx') {
+            await renderPptxSlides(arrayBuffer, container);
+          } else {
+            container.innerHTML = '<p class="text-sm text-rose-500">Unsupported file format.</p>';
+          }
+        } catch (err) {
+          console.error(err);
+          container.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs">Could not preview this file: ${err.message}</div>`;
+        }
+      }
+
+      async function renderPdfPages() {
+        const container = document.getElementById('viewerRenderContainer');
+        if (!state.viewerPdfDoc) return;
+        container.innerHTML = '';
+        const totalPages = state.viewerPdfDoc.numPages;
+
+        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+          const page = await state.viewerPdfDoc.getPage(pageNum);
+          const viewport = page.getViewport({ scale: state.viewerPdfScale });
+          const wrapper = document.createElement('div');
+          wrapper.className = 'mb-4 flex flex-col items-center';
+
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          canvas.className = 'rounded-lg shadow-md border border-slate-200 dark:border-slate-800 max-w-full h-auto';
+
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const label = document.createElement('span');
+          label.className = 'text-[11px] text-slate-400 mt-1';
+          label.textContent = `Page ${pageNum} of ${totalPages}`;
+
+          wrapper.appendChild(canvas);
+          wrapper.appendChild(label);
+          container.appendChild(wrapper);
+        }
+      }
+
+      function changePdfZoom(delta) {
+        if (!state.viewerPdfDoc) return;
+        state.viewerPdfScale = Math.min(2.5, Math.max(0.6, +(state.viewerPdfScale + delta).toFixed(2)));
+        document.getElementById('pdfZoomLabel').textContent = `${Math.round(state.viewerPdfScale * 100)}%`;
+        renderPdfPages();
+      }
+
+      function renderExcelSheet(sheetName) {
+        const container = document.getElementById('viewerRenderContainer');
+        if (!state.viewerWorkbook) return;
+        const worksheet = state.viewerWorkbook.Sheets[sheetName];
+        const htmlTable = window.XLSX.utils.sheet_to_html(worksheet);
+        container.innerHTML = `<div class="excel-preview overflow-x-auto">${htmlTable}</div>`;
+      }
+
+      async function renderPptxSlides(arrayBuffer, container) {
+        const zip = await window.JSZip.loadAsync(arrayBuffer);
+        const slideFiles = Object.keys(zip.files)
+          .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/\d+/)[0], 10);
+            const numB = parseInt(b.match(/\d+/)[0], 10);
+            return numA - numB;
+          });
+
+        if (slideFiles.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-500">No slides found in this presentation.</p>';
+          return;
+        }
+
+        let slidesHtml = '<div class="space-y-4 max-w-3xl mx-auto">';
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xmlText = await zip.files[slideFiles[i]].async('text');
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+          const textNodes = Array.from(xmlDoc.getElementsByTagName('a:t'));
+          const paragraphs = textNodes.map((n) => n.textContent).filter(Boolean);
+
+          slidesHtml += `
+            <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-sm">
+              <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-2">Slide ${i + 1}</div>
+              <div class="text-sm space-y-1.5">${paragraphs.length ? paragraphs.map((p) => `<p>${p}</p>`).join('') : '<p class="italic text-slate-400">(Visual/Empty Slide)</p>'}</div>
+            </div>
+          `;
+        }
+        slidesHtml += '</div>';
+        container.innerHTML = slidesHtml;
+      }
+
+      async function generateSampleFile(type) {
+        try {
+          if (type === 'pdf') {
+            const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+            const pdfDoc = await PDFDocument.create();
+            const page = pdfDoc.addPage([595, 842]);
+            const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            page.drawText('DocuLite Studio — Sample PDF Document', { x: 50, y: 760, size: 20, font, color: rgb(0.25, 0.25, 0.75) });
+            page.drawText('100% Client-Side Viewing & Compression Ready.', { x: 50, y: 725, size: 13, font });
+            const bytes = await pdfDoc.save();
+            const file = new File([bytes], 'Sample_Report.pdf', { type: 'application/pdf' });
+            openDocumentInViewer(file);
+          } else if (type === 'xlsx') {
+            const wb = window.XLSX.utils.book_new();
+            const ws = window.XLSX.utils.aoa_to_sheet([
+              ['Month', 'Revenue (INR)', '70% Invested (INR)', '30% Buffer (INR)'],
+              ['Month 1', 15000, 10500, 4500],
+              ['Month 2', 30000, 21000, 9000],
+              ['Month 3', 50000, 35000, 15000]
+            ]);
+            window.XLSX.utils.book_append_sheet(wb, ws, '70_Percent_Plan');
+            const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const file = new File([out], 'Wealth_Tracker_Sample.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            openDocumentInViewer(file);
+          } else if (type === 'docx') {
+            // Build minimal valid DOCX via JSZip
+            const zip = new window.JSZip();
+            zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+            zip.folder('_rels').file('.rels', `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+            zip.folder('word').file('document.xml', `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>DocuLite Studio — Sample Word Document (.docx)</w:t></w:r></w:p><w:p><w:r><w:t>Open and compress Word files directly inside your browser with zero server uploads.</w:t></w:r></w:p></w:body></w:document>`);
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const file = new File([blob], 'Project_Notes_Sample.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+            openDocumentInViewer(file);
+          }
+        } catch (err) {
+          showToast('Sample generation notice: ' + err.message, 'error');
+        }
+      }
+
+      function sendCurrentFileToCompressor() {
+        if (!state.viewerFile) return;
+        setCompressorFile(state.viewerFile);
+        switchStudioTab('compressor');
+      }
+
+      // =====================================================================
+      // TOOL 2: SMART DOCUMENT COMPRESSOR (PDF + OFFICE ZIP RE-DEFLATE)
+      // =====================================================================
+      const compFileInput = document.getElementById('compFileInput');
+      if (compFileInput) {
+        compFileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            setCompressorFile(e.target.files[0]);
+          }
+        });
+      }
+
+      function setCompressorFile(file) {
+        state.compFile = file;
+        state.lastCompressedBlob = null;
+        document.getElementById('compSelectedLabel').textContent = `Selected: ${file.name}`;
+        document.getElementById('origSizeText').textContent = formatBytes(file.size);
+        document.getElementById('newSizeText').textContent = 'Ready';
+        document.getElementById('savedPercentText').textContent = '—';
+        document.getElementById('reDownloadBtn').classList.add('hidden');
+      }
+
+      function selectCompressionLevel(level) {
+        state.compPreset = level;
+        document.querySelectorAll('.comp-preset-btn').forEach((btn) => {
+          btn.classList.remove('border-indigo-600', 'bg-indigo-50/50', 'dark:bg-indigo-950/30', 'border-amber-500');
+          btn.classList.add('border-slate-200', 'dark:border-slate-800');
+        });
+
+        const activeBtn = document.getElementById(`preset-${level}`);
+        const qSlider = document.getElementById('compQualitySlider');
+        const sSlider = document.getElementById('compScaleSlider');
+
+        if (level === 'extreme') {
+          activeBtn.classList.add('border-indigo-600', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+          qSlider.value = 45;
+          sSlider.value = 0.85;
+        } else if (level === 'balanced') {
+          activeBtn.classList.add('border-indigo-600', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+          qSlider.value = 72;
+          sSlider.value = 1.2;
+        } else if (level === 'ultrahd') {
+          activeBtn.classList.add('border-amber-500', 'bg-amber-50/40', 'dark:bg-amber-950/20');
+          qSlider.value = 90;
+          sSlider.value = 1.7;
+        }
+        onCustomSliderChange();
+      }
+
+      function getCurrentCompressionCost() {
+        const targetKb = parseInt(document.getElementById('targetKbInput').value || '0', 10);
+        const isProSetting = state.compPreset === 'ultrahd' || targetKb > 0;
+        return isProSetting ? 2 : 1;
+      }
+
+      function onCustomSliderChange() {
+        const q = document.getElementById('compQualitySlider').value;
+        const s = document.getElementById('compScaleSlider').value;
+        document.getElementById('qualityValLabel').textContent = `${q}%`;
+        document.getElementById('scaleValLabel').textContent = `${s}x`;
+
+        const cost = getCurrentCompressionCost();
+        const costLabel = document.getElementById('compCostIndicator');
+        if (isProPassActive()) {
+          costLabel.textContent = 'Cost: FREE (⚡ Pro Pass Active)';
+        } else if (cost === 2) {
+          costLabel.textContent = 'Pro Pass required for Pro Quality / Target KB';
+        } else {
+          costLabel.textContent = 'Free';
+        }
+      }
+
+      async function handleCompressClick() {
+        if (!state.compFile) {
+          showToast('Please select a PDF, DOCX, XLSX, or PPTX file first.', 'error');
+          return;
+        }
+
+        const cost = getCurrentCompressionCost();
+        if (cost > 1 && !isProPassActive()) { openRewardedAdModal('pro_feature'); return; }
+        const chargedCost = 0; // Free basic compression; Pro quality requires rewarded Pro Pass.
+
+        const file = state.compFile;
+        const ext = file.name.split('.').pop().toLowerCase();
+        const progressWrap = document.getElementById('compProgressWrap');
+        const progressBar = document.getElementById('compProgressBar');
+        const progressPct = document.getElementById('compProgressPct');
+        const progressLabel = document.getElementById('compProgressLabel');
+
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = '10%';
+        progressPct.textContent = '10%';
+        progressLabel.textContent = 'Compressing locally...';
+
+        try {
+          let outputBlob;
+          const quality = parseInt(document.getElementById('compQualitySlider').value, 10) / 100;
+          const scale = parseFloat(document.getElementById('compScaleSlider').value);
+          const targetKb = parseInt(document.getElementById('targetKbInput').value || '0', 10);
+
+          if (ext === 'pdf') {
+            outputBlob = await compressPdfFile(file, quality, scale, targetKb, (pct) => {
+              progressBar.style.width = `${pct}%`;
+              progressPct.textContent = `${pct}%`;
+            });
+          } else if (['docx', 'xlsx', 'pptx'].includes(ext)) {
+            outputBlob = await compressOfficeZipFile(file, quality, (pct) => {
+              progressBar.style.width = `${pct}%`;
+              progressPct.textContent = `${pct}%`;
+            });
+          } else {
+            throw new Error('Unsupported format for compression.');
+          }
+
+          progressBar.style.width = '100%';
+          progressPct.textContent = '100%';
+          progressLabel.textContent = 'Completed!';
+
+          const outName = file.name.replace(/(\.[^.]+)$/, '_compressed$1');
+          state.lastCompressedBlob = outputBlob;
+          state.lastCompressedName = outName;
+
+          const savedPct = Math.max(0, Math.round(((file.size - outputBlob.size) / file.size) * 100));
+          document.getElementById('newSizeText').textContent = formatBytes(outputBlob.size);
+          document.getElementById('savedPercentText').textContent = savedPct > 0 ? `${savedPct}% smaller` : 'Optimized';
+          document.getElementById('reDownloadBtn').classList.remove('hidden');
+
+          downloadBlob(outputBlob, outName);
+          showToast(`✅ Compressed ${file.name} (${formatBytes(outputBlob.size)})!`, 'success');
+        } catch (err) {
+          console.error(err);
+          if (chargedCost > 0 && !isProPassActive()) { state.credits += chargedCost; saveUserState(); }
+          showToast('Compression error: ' + err.message + '. Used credit refunded.', 'error');
+        }
+      }
+
+      async function compressPdfFile(file, quality, scale, targetKb, onProgress) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const totalPages = pdfDoc.numPages;
+
+        async function buildWithParams(q, s) {
+          const outPdf = await window.PDFLib.PDFDocument.create();
+          for (let i = 1; i <= totalPages; i++) {
+            const page = await pdfDoc.getPage(i);
+            const viewport = page.getViewport({ scale: s });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.floor(viewport.width));
+            canvas.height = Math.max(1, Math.floor(viewport.height));
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            const jpgDataUrl = canvas.toDataURL('image/jpeg', q);
+            const jpgBytes = await fetch(jpgDataUrl).then((r) => r.arrayBuffer());
+            const jpgImage = await outPdf.embedJpg(jpgBytes);
+            const newPage = outPdf.addPage([viewport.width, viewport.height]);
+            newPage.drawImage(jpgImage, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+
+            if (onProgress) onProgress(Math.min(95, Math.round((i / totalPages) * 90)));
+          }
+          const savedBytes = await outPdf.save({ useObjectStreams: true });
+          return new Blob([savedBytes], { type: 'application/pdf' });
+        }
+
+        let blob = await buildWithParams(quality, scale);
+
+        // Adaptive second pass if user specified a strict Target Max KB
+        if (targetKb > 0 && blob.size > targetKb * 1024) {
+          const ratio = (targetKb * 1024) / blob.size;
+          const adjustedQuality = Math.max(0.2, Math.min(0.85, quality * Math.sqrt(ratio)));
+          const adjustedScale = Math.max(0.55, scale * Math.pow(ratio, 0.25));
+          blob = await buildWithParams(adjustedQuality, adjustedScale);
+        }
+
+        return blob;
+      }
+
+      async function compressOfficeZipFile(file, quality, onProgress) {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(arrayBuffer);
+        const mediaFiles = Object.keys(zip.files).filter((name) => /\.(jpe?g|png)$/i.test(name));
+
+        for (let i = 0; i < mediaFiles.length; i++) {
+          const path = mediaFiles[i];
+          const imgBlob = await zip.files[path].async('blob');
+          const recompressed = await recompressEmbeddedImage(imgBlob, quality);
+          if (recompressed && recompressed.size < imgBlob.size) {
+            zip.file(path, recompressed);
+          }
+          if (onProgress) onProgress(Math.min(90, Math.round(((i + 1) / Math.max(1, mediaFiles.length)) * 85)));
+        }
+
+        return await zip.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 9 }
+        });
+      }
+
+      function recompressEmbeddedImage(blob, quality) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          const url = URL.createObjectURL(blob);
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 1600;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(
+              (outBlob) => {
+                URL.revokeObjectURL(url);
+                resolve(outBlob);
+              },
+              'image/jpeg',
+              quality
+            );
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(null);
+          };
+          img.src = url;
+        });
+      }
+
+      function triggerManualDownload() {
+        if (state.lastCompressedBlob) {
+          downloadBlob(state.lastCompressedBlob, state.lastCompressedName);
+        }
+      }
+
+      // =====================================================================
+      // TOOL 3: IMAGE TO PDF STUDIO
+      // =====================================================================
+      function handleImageSelection(event) {
+        const files = Array.from(event.target.files || []);
+        files.forEach((file) => {
+          state.selectedImages.push({
+            file,
+            previewUrl: URL.createObjectURL(file)
+          });
+        });
+        renderImageQueue();
+      }
+
+      function renderImageQueue() {
+        const container = document.getElementById('imageQueueContainer');
+        if (!container) return;
+        if (state.selectedImages.length === 0) {
+          container.innerHTML = '<p class="col-span-full text-xs text-slate-400 text-center py-6">No images selected yet.</p>';
+          return;
+        }
+
+        container.innerHTML = state.selectedImages
+          .map(
+            (item, idx) => `
+          <div class="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <img src="${item.previewUrl}" alt="Page ${idx + 1}" class="w-full h-28 object-cover" />
+            <div class="p-1.5 flex items-center justify-between bg-white/95 dark:bg-slate-900/95 text-[11px]">
+              <span class="font-bold">#${idx + 1}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="moveImage(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700" title="Move Left">◀</button>
+                <button onclick="moveImage(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700" title="Move Right">▶</button>
+                <button onclick="removeImage(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700" title="Remove">✕</button>
+              </div>
+            </div>
+          </div>`
+          )
+          .join('');
+      }
+
+      function moveImage(index, direction) {
+        const target = index + direction;
+        if (target < 0 || target >= state.selectedImages.length) return;
+        const temp = state.selectedImages[index];
+        state.selectedImages[index] = state.selectedImages[target];
+        state.selectedImages[target] = temp;
+        renderImageQueue();
+      }
+
+      function removeImage(index) {
+        URL.revokeObjectURL(state.selectedImages[index].previewUrl);
+        state.selectedImages.splice(index, 1);
+        renderImageQueue();
+      }
+
+      function clearSelectedImages() {
+        state.selectedImages.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+        state.selectedImages = [];
+        renderImageQueue();
+      }
+
+      async function convertImagesToPdf() {
+        if (state.selectedImages.length === 0) {
+          showToast('Please add at least one image first.', 'error');
+          return;
+        }
+        if (!consumeOperationCost(1, 'insufficient')) return;
+
+        try {
+          const { PDFDocument } = window.PDFLib;
+          const pdfDoc = await PDFDocument.create();
+          const pageMode = document.getElementById('pdfPageSizeSelect').value;
+          const margin = parseInt(document.getElementById('pdfMarginSelect').value, 10);
+          const quality = parseFloat(document.getElementById('imgPdfQualitySelect').value);
+
+          for (const item of state.selectedImages) {
+            const jpgDataUrl = await imageFileToJpegDataUrl(item.file, quality);
+            const jpgBytes = await fetch(jpgDataUrl).then((r) => r.arrayBuffer());
+            const embeddedImg = await pdfDoc.embedJpg(jpgBytes);
+
+            let pageWidth = embeddedImg.width + margin * 2;
+            let pageHeight = embeddedImg.height + margin * 2;
+
+            if (pageMode === 'a4') {
+              pageWidth = 595.28;
+              pageHeight = 841.89;
+            } else if (pageMode === 'letter') {
+              pageWidth = 612;
+              pageHeight = 792;
+            }
+
+            const page = pdfDoc.addPage([pageWidth, pageHeight]);
+            const availW = Math.max(10, pageWidth - margin * 2);
+            const availH = Math.max(10, pageHeight - margin * 2);
+            const scale = Math.min(availW / embeddedImg.width, availH / embeddedImg.height);
+            const drawW = embeddedImg.width * scale;
+            const drawH = embeddedImg.height * scale;
+            const x = (pageWidth - drawW) / 2;
+            const y = (pageHeight - drawH) / 2;
+
+            page.drawImage(embeddedImg, { x, y, width: drawW, height: drawH });
+          }
+
+          const pdfBytes = await pdfDoc.save();
+          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          downloadBlob(blob, 'DocuLite_Images.pdf');
+          showToast(`✅ Created PDF from ${state.selectedImages.length} image(s)!`, 'success');
+        } catch (err) {
+          showToast('Image to PDF error: ' + err.message, 'error');
+        }
+      }
+
+      function imageFileToJpegDataUrl(file, quality) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            URL.revokeObjectURL(url);
+            resolve(dataUrl);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Could not load image ' + file.name));
+          };
+          img.src = url;
+        });
+      }
+
+      // =====================================================================
+      // TOOL 4: PDF MERGE & SPLIT
+      // =====================================================================
+      function handleMergePdfSelect(event) {
+        state.mergeFiles = Array.from(event.target.files || []);
+        const list = document.getElementById('mergeFileList');
+        list.innerHTML = state.mergeFiles
+          .map((f, i) => `<li class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 flex justify-between"><span>${i + 1}. ${f.name}</span><span class="text-slate-400">${formatBytes(f.size)}</span></li>`)
+          .join('');
+      }
+
+      async function executeMergePdfs() {
+        if (state.mergeFiles.length < 2) {
+          showToast('Please select at least 2 PDF files to merge.', 'error');
+          return;
+        }
+        if (!consumeOperationCost(1, 'insufficient')) return;
+
+        try {
+          const { PDFDocument } = window.PDFLib;
+          const mergedPdf = await PDFDocument.create();
+
+          for (const file of state.mergeFiles) {
+            const bytes = await file.arrayBuffer();
+            const pdf = await PDFDocument.load(bytes);
+            const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+            copiedPages.forEach((p) => mergedPdf.addPage(p));
+          }
+
+          const outBytes = await mergedPdf.save();
+          downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), 'DocuLite_Merged.pdf');
+          showToast(`✅ Merged ${state.mergeFiles.length} PDFs successfully!`, 'success');
+        } catch (err) {
+          showToast('Merge failed: ' + err.message, 'error');
+        }
+      }
+
+      function handleSplitPdfSelect(event) {
+        if (event.target.files && event.target.files[0]) {
+          state.splitFile = event.target.files[0];
+          document.getElementById('splitPdfLabel').textContent = `Selected: ${state.splitFile.name}`;
+        }
+      }
+
+      function parsePageRanges(rangeStr, maxPages) {
+        const pages = new Set();
+        const parts = rangeStr.split(',').map((s) => s.trim()).filter(Boolean);
+        for (const part of parts) {
+          if (part.includes('-')) {
+            const [start, end] = part.split('-').map((n) => parseInt(n.trim(), 10));
+            if (!isNaN(start) && !isNaN(end)) {
+              for (let i = Math.max(1, start); i <= Math.min(maxPages, end); i++) {
+                pages.add(i - 1);
+              }
+            }
+          } else {
+            const num = parseInt(part, 10);
+            if (!isNaN(num) && num >= 1 && num <= maxPages) {
+              pages.add(num - 1);
+            }
+          }
+        }
+        return Array.from(pages).sort((a, b) => a - b);
+      }
+
+      async function executeSplitPdf() {
+        if (!state.splitFile) {
+          showToast('Please select a PDF file to split.', 'error');
+          return;
+        }
+        const rangeText = document.getElementById('splitRangeInput').value.trim();
+        if (!rangeText) {
+          showToast('Enter page numbers or ranges (e.g., 1-2, 4).', 'error');
+          return;
+        }
+        if (!consumeOperationCost(1, 'insufficient')) return;
+
+        try {
+          const { PDFDocument } = window.PDFLib;
+          const srcBytes = await state.splitFile.arrayBuffer();
+          const srcPdf = await PDFDocument.load(srcBytes);
+          const indices = parsePageRanges(rangeText, srcPdf.getPageCount());
+
+          if (indices.length === 0) {
+            showToast(`Invalid page range. This PDF has ${srcPdf.getPageCount()} pages.`, 'error');
+            return;
+          }
+
+          const newPdf = await PDFDocument.create();
+          const copied = await newPdf.copyPages(srcPdf, indices);
+          copied.forEach((p) => newPdf.addPage(p));
+
+          const outBytes = await newPdf.save();
+          downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), 'DocuLite_Extracted.pdf');
+          showToast(`✅ Extracted ${indices.length} page(s) into a new PDF!`, 'success');
+        } catch (err) {
+          showToast('Split failed: ' + err.message, 'error');
+        }
+      }
+
+      // Initialize app state on load
+      loadUserState();
+      renderImageQueue();
+
+      // =====================================================================
+      // PDF STUDIO: PAGE ORGANIZER, WATERMARK, STAMPS, TEXT & PNG EXPORT
+      // =====================================================================
+      async function loadPdfStudioFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          state.pdfStudioFile = file;
+          state.pdfStudioDoc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+          state.pdfStudioPages = state.pdfStudioDoc.getPages().map((_, i) => i);
+          state.pdfStudioSelected = 0;
+          document.getElementById('pdfStudioFileLabel').textContent = `${file.name} • ${state.pdfStudioPages.length} pages`;
+          renderPdfStudioPages();
+          showToast('PDF loaded. Select a page thumbnail to edit its order or rotation.', 'success');
+        } catch (err) { showToast('PDF open nahi hua: ' + err.message, 'error'); }
+      }
+
+      async function renderPdfStudioPages() {
+        const list = document.getElementById('pdfPageList');
+        if (!state.pdfStudioFile) return;
+        list.innerHTML = '<p class="col-span-full text-xs text-slate-400 text-center">Rendering thumbnails…</p>';
+        try {
+          const pdf = await pdfjsLib.getDocument({data: await state.pdfStudioFile.arrayBuffer()}).promise;
+          list.innerHTML = '';
+          for (let i=0; i<state.pdfStudioPages.length; i++) {
+            const originalIndex = state.pdfStudioPages[i];
+            const page = await pdf.getPage(originalIndex + 1);
+            const viewport = page.getViewport({scale:0.32});
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width; canvas.height = viewport.height;
+            await page.render({canvasContext:canvas.getContext('2d'), viewport}).promise;
+            const card = document.createElement('button');
+            card.type='button'; card.className='rounded-xl border p-2 text-xs '+(i===state.pdfStudioSelected?'border-indigo-500 bg-indigo-50 dark:bg-indigo-950':'border-slate-200 dark:border-slate-700');
+            const img=document.createElement('img'); img.src=canvas.toDataURL('image/png'); img.className='w-full h-36 object-contain bg-white rounded mb-2';
+            const label=document.createElement('span'); label.textContent=`Page ${i+1}`;
+            card.append(img,label); card.onclick=()=>{state.pdfStudioSelected=i;renderPdfStudioPages();}; list.append(card);
+          }
+        } catch(err) { list.textContent='Thumbnail preview unavailable: '+err.message; }
+      }
+
+      function pdfStudioRequire() { if (!state.pdfStudioDoc) { showToast('Pehle PDF select karein.', 'error'); return false; } return true; }
+      function pdfStudioMove(dir) {
+        if (!pdfStudioRequire()) return; const i=state.pdfStudioSelected, j=i+dir;
+        if (j<0 || j>=state.pdfStudioPages.length) return;
+        [state.pdfStudioPages[i],state.pdfStudioPages[j]]=[state.pdfStudioPages[j],state.pdfStudioPages[i]]; state.pdfStudioSelected=j; renderPdfStudioPages();
+      }
+      function pdfStudioRotate(deg) {
+        if (!pdfStudioRequire()) return; const idx=state.pdfStudioPages[state.pdfStudioSelected], page=state.pdfStudioDoc.getPages()[idx];
+        const current=page.getRotation().angle; page.setRotation(PDFLib.degrees((current+deg+360)%360)); showToast('Page rotation updated.', 'success');
+      }
+      function pdfStudioDuplicate() {
+        if (!pdfStudioRequire()) return; const i=state.pdfStudioSelected; state.pdfStudioPages.splice(i+1,0,state.pdfStudioPages[i]); state.pdfStudioSelected=i+1; renderPdfStudioPages();
+      }
+      function pdfStudioDelete() {
+        if (!pdfStudioRequire()) return; if(state.pdfStudioPages.length===1){showToast('PDF me kam se kam ek page rehna chahiye.','error');return;}
+        state.pdfStudioPages.splice(state.pdfStudioSelected,1); state.pdfStudioSelected=Math.max(0,state.pdfStudioSelected-1); renderPdfStudioPages();
+      }
+      async function pdfStudioBuild() {
+        if(!pdfStudioRequire()) throw new Error('PDF select karein');
+        const out=await PDFLib.PDFDocument.create();
+        const indices=state.pdfStudioPages;
+        const copied=await out.copyPages(state.pdfStudioDoc,indices);
+        copied.forEach(p=>out.addPage(p)); return out;
+      }
+      async function pdfStudioApplyWatermark() {
+        if(!pdfStudioRequire()) return; const text=document.getElementById('pdfWatermarkText').value.trim(); if(!text){showToast('Watermark text likhein.','error');return;}
+        const out=await pdfStudioBuild(); const font=await out.embedFont(PDFLib.StandardFonts.HelveticaBold); const opacity=Number(document.getElementById('pdfWatermarkOpacity').value)/100;
+        out.getPages().forEach(p=>{const {width,height}=p.getSize();p.drawText(text,{x:width*.12,y:height*.48,size:34,font,color:PDFLib.rgb(.45,.45,.45),opacity,rotate:PDFLib.degrees(-35)});});
+        state.pdfStudioDoc=out;state.pdfStudioPages=out.getPages().map((_,i)=>i);state.pdfStudioSelected=0;await refreshPdfStudioFromDoc();showToast('Watermark apply ho gaya. Download Edited PDF karein.','success');
+      }
+      async function pdfStudioAddPageNumbers() {
+        if(!pdfStudioRequire()) return; const out=await pdfStudioBuild();const font=await out.embedFont(PDFLib.StandardFonts.Helvetica);const pos=document.getElementById('pdfPageNumberPosition').value;
+        out.getPages().forEach((p,i)=>{const {width,height}=p.getSize();const y=pos.startsWith('top')?height-24:18;const x=pos.endsWith('left')?24:pos.endsWith('right')?width-42:width/2-10;p.drawText(String(i+1),{x,y,size:10,font,color:PDFLib.rgb(.25,.25,.25)});});
+        state.pdfStudioDoc=out;state.pdfStudioPages=out.getPages().map((_,i)=>i);await refreshPdfStudioFromDoc();showToast('Page numbers add ho gaye.','success');
+      }
+      async function pdfStudioAddStamp() {
+        if(!pdfStudioRequire()) return;const text=document.getElementById('pdfStampText').value.trim();if(!text){showToast('Stamp ya signature text likhein.','error');return;}
+        const out=await pdfStudioBuild();const font=await out.embedFont(PDFLib.StandardFonts.HelveticaBold);out.getPages().forEach(p=>{const {width}=p.getSize();p.drawText(text,{x:36,y:36,size:12,font,color:PDFLib.rgb(.12,.25,.65)});});
+        state.pdfStudioDoc=out;state.pdfStudioPages=out.getPages().map((_,i)=>i);await refreshPdfStudioFromDoc();showToast('Text stamp add ho gaya.','success');
+      }
+      async function refreshPdfStudioFromDoc(){const bytes=await state.pdfStudioDoc.save();state.pdfStudioFile=new File([bytes],'DocuLite_Edited.pdf',{type:'application/pdf'});document.getElementById('pdfStudioFileLabel').textContent=`Edited PDF • ${state.pdfStudioPages.length} pages`;await renderPdfStudioPages();}
+      async function pdfStudioDownload(){if(!pdfStudioRequire())return;try{const out=await pdfStudioBuild();const bytes=await out.save();downloadBlob(new Blob([bytes],{type:'application/pdf'}),'DocuLite_Edited.pdf');}catch(e){showToast('PDF export error: '+e.message,'error');}}
+      async function pdfStudioExtractText(){if(!pdfStudioRequire())return;try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;let all='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();all+=`\n--- Page ${i} ---\n`+c.items.map(x=>x.str).join(' ')+'\n';}downloadBlob(new Blob([all],{type:'text/plain;charset=utf-8'}),'DocuLite_Extracted_Text.txt');}catch(e){showToast('Text extraction failed: '+e.message,'error');}}
+      async function pdfStudioExportImages(){if(!pdfStudioRequire())return;try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.5});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const blob=await new Promise(r=>c.toBlob(r,'image/png'));downloadBlob(blob,`DocuLite_Page_${i}.png`);}showToast('PNG pages export ho gaye.','success');}catch(e){showToast('PNG export failed: '+e.message,'error');}}
+      function exportCurrentOfficeText(){const f=state.viewerFile;if(!f){showToast('Pehle Viewer me document open karein.','error');return;}const ext=f.name.split('.').pop().toLowerCase();if(ext==='docx'&&window.mammoth){f.arrayBuffer().then(b=>mammoth.extractRawText({arrayBuffer:b})).then(r=>downloadBlob(new Blob([r.value],{type:'text/plain;charset=utf-8'}),f.name.replace(/\.docx$/i,'.txt'))).catch(e=>showToast(e.message,'error'));}else if(['xlsx','xls','csv'].includes(ext)&&window.XLSX){f.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});const csv=wb.SheetNames.map(n=>`# ${n}\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n\n');downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),f.name.replace(/\.(xlsx|xls|csv)$/i,'.csv'));});}else showToast('Ye export option DOCX, XLSX, XLS ya CSV ke liye hai.','info');}
+      function downloadCurrentOfficeAsCopy(){if(!state.viewerFile){showToast('Pehle file open karein.','error');return;}downloadBlob(state.viewerFile,state.viewerFile.name);}
+      function showRecentFiles(){const el=document.getElementById('recentFilesList');try{const items=JSON.parse(localStorage.getItem('doculite_recent_files')||'[]');el.innerHTML=items.length?items.map(x=>`<div class="py-1 border-b border-slate-100 dark:border-slate-800">${escapeHtml(x.name)} • ${formatBytes(x.size)} • ${new Date(x.openedAt).toLocaleString()}</div>`).join(''):'No recent files yet. Only file names and metadata are saved; file contents are not stored.';}catch(e){el.textContent='History unavailable.';}}
+      function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+      async function pdfStudioSearchText(){
+        if(!pdfStudioRequire())return;const term=document.getElementById('pdfTextSearch').value.trim().toLowerCase();if(!term){showToast('Search text enter karein.','error');return;}
+        try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;let hits=[];for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();const txt=c.items.map(x=>x.str).join(' ');if(txt.toLowerCase().includes(term))hits.push(i);}showToast(hits.length?`Text page(s) par mila: ${hits.join(', ')}`:'Text nahi mila. Scanned PDF ke liye OCR use karein.',hits.length?'success':'info');}catch(e){showToast('Search error: '+e.message,'error');}
+      }
+      async function pdfStudioOcr(){
+        if(!pdfStudioRequire())return;if(!window.Tesseract){showToast('OCR library load nahi hui. Internet connection check karein.','error');return;}
+        try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;let out='';for(let i=1;i<=pdf.numPages;i++){showToast(`OCR processing page ${i}/${pdf.numPages}…`,'info');const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.5});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const result=await Tesseract.recognize(c,'eng');out+=`\n--- OCR Page ${i} ---\n${result.data.text}\n`;}downloadBlob(new Blob([out],{type:'text/plain;charset=utf-8'}),'DocuLite_OCR_Result.txt');showToast('OCR complete. Extracted text downloaded.','success');}catch(e){showToast('OCR failed: '+e.message,'error');}
+      }
+      async function pdfStudioExportDocx(){
+        if(!pdfStudioRequire())return;try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;let text='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();text+=c.items.map(x=>x.str).join(' ')+'\n\n';}const zip=new JSZip();zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');zip.folder('_rels').file('.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');const paras=text.split(/\n/).map(line=>`<w:p><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`).join('');zip.folder('word').file('document.xml',`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paras}<w:sectPr/></w:body></w:document>`);const blob=await zip.generateAsync({type:'blob'});downloadBlob(blob,'DocuLite_PDF_Text.docx');showToast('PDF ka extractable text Word file me export hua. Layout exactly preserve nahi hota.','success');}catch(e){showToast('DOCX export failed: '+e.message,'error');}
+      }
+      function escapeXml(v){return String(v).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));}
+      let signatureDrawing=false, signatureLast=null;
+      function initSignaturePad(){const c=document.getElementById('pdfSignatureCanvas');if(!c||c.dataset.ready)return;c.dataset.ready='1';const ctx=c.getContext('2d');ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.lineCap='round';const point=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};c.addEventListener('pointerdown',e=>{signatureDrawing=true;signatureLast=point(e);c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(!signatureDrawing)return;const p=point(e);ctx.beginPath();ctx.moveTo(signatureLast.x,signatureLast.y);ctx.lineTo(p.x,p.y);ctx.stroke();signatureLast=p;});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>c.addEventListener(ev,()=>{signatureDrawing=false;signatureLast=null;}));}
+      function clearPdfSignature(){const c=document.getElementById('pdfSignatureCanvas');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);}
+      async function pdfStudioApplySignature(){if(!pdfStudioRequire())return;const c=document.getElementById('pdfSignatureCanvas');if(!c)return;const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!pixels.some((v,i)=>i%4===3&&v>0)){showToast('Pehle signature draw karein.','error');return;}try{const out=await pdfStudioBuild();const png=await out.embedPng(c.toDataURL('image/png'));out.getPages().forEach(pg=>{const {width}=pg.getSize();pg.drawImage(png,{x:36,y:36,width:Math.min(160,width*.35),height:Math.min(43,width*.095)});});state.pdfStudioDoc=out;state.pdfStudioPages=out.getPages().map((_,i)=>i);await refreshPdfStudioFromDoc();showToast('Visual signature added. Ye cryptographic digital signature nahi hai.','success');}catch(e){showToast('Signature apply failed: '+e.message,'error');}}
+      document.addEventListener('DOMContentLoaded',initSignaturePad);
+
+      // Register Service Worker for Offline PWA & Microsoft Store Support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+            console.warn('Service worker registration skipped:', err);
+          });
+        });
+      }
+
+      // Expose UI handlers cleanly on window
+      Object.assign(window, {
+        switchStudioTab,
+        openRewardedAdModal,
+        closeRewardedAdModal,
+        startRewardedAdFlow,
+        toggleTheme,
+        toggleGuideModal,
+        togglePrivacyModal,
+        hideToast,
+        generateSampleFile,
+        changePdfZoom,
+        renderExcelSheet,
+        sendCurrentFileToCompressor,
+        selectCompressionLevel,
+        onCustomSliderChange,
+        handleCompressClick,
+        triggerManualDownload,
+        handleImageSelection,
+        moveImage,
+        removeImage,
+        clearSelectedImages,
+        convertImagesToPdf,
+        handleMergePdfSelect,
+        executeMergePdfs,
+        handleSplitPdfSelect,
+        executeSplitPdf,
+        loadPdfStudioFile,
+        pdfStudioMove,
+        pdfStudioRotate,
+        pdfStudioDuplicate,
+        pdfStudioDelete,
+        pdfStudioApplyWatermark,
+        pdfStudioAddPageNumbers,
+        pdfStudioAddStamp,
+        pdfStudioDownload,
+        pdfStudioExtractText,
+        pdfStudioExportImages,
+        exportCurrentOfficeText,
+        downloadCurrentOfficeAsCopy,
+        showRecentFiles,
+        pdfStudioSearchText,
+        pdfStudioOcr,
+        pdfStudioExportDocx,
+        clearPdfSignature,
+        pdfStudioApplySignature
+      });
+    })();
+  </script>
+</body>
+</html>
