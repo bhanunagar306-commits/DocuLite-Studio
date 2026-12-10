@@ -256,7 +256,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h2 class="text-lg font-bold">Smart Document & Office Compressor</h2>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Shrink PDF, Word (.docx), Excel (.xlsx), and PowerPoint (.pptx) files from MBs to KBs for exam forms and email uploads.</p>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">PDF files are kept unchanged to preserve text, vectors and image quality. Office files are re-packed without recompressing embedded images; a smaller file is offered only when the result is genuinely smaller.</p>
           </div>
           <div class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
             Standard: <strong class="text-slate-800 dark:text-slate-200">1 Credit</strong> • Pro Quality / Target KB: <strong class="text-amber-600 dark:text-amber-400">Pro Pass</strong>
@@ -274,74 +274,25 @@
         <!-- Compression Presets & Fine-Tune Controls -->
         <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-5">
           
-          <!-- Left: Mode Presets -->
+          <!-- Left: Safe optimization information -->
           <div class="lg:col-span-2 space-y-4">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Choose Compression Preset</label>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <!-- Max Shrink -->
-              <button type="button" id="preset-extreme" onclick="selectCompressionLevel('extreme')" class="comp-preset-btn p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 text-left transition hover:border-indigo-400">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-bold text-sm">Max Shrink</span>
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">1 Credit</span>
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Smallest possible KB size for strict govt/exam portals.</p>
-              </button>
-
-              <!-- Balanced (Default) -->
-              <button type="button" id="preset-balanced" onclick="selectCompressionLevel('balanced')" class="comp-preset-btn p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 text-left transition">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-bold text-sm">Balanced</span>
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">1 Credit</span>
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Best mix of crisp readable text and 50–70% size reduction.</p>
-              </button>
-
-              <!-- Ultra HD Pro (Smart Ad Hook) -->
-              <button type="button" id="preset-ultrahd" onclick="selectCompressionLevel('ultrahd')" class="comp-preset-btn p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 text-left transition hover:border-amber-400 relative overflow-hidden">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="font-bold text-sm flex items-center gap-1">⚡ Ultra HD Pro</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">Pro / 2 Cr</span>
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">High-DPI print clarity + exact Target KB size control.</p>
-              </button>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="text-sm font-bold">Safe optimization mode</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                PDF files are preserved exactly as uploaded because rasterizing them can destroy searchable text,
+                vector artwork and fine detail. DOCX, XLSX and PPTX files are safely re-packed; embedded images
+                are not recompressed. A new file is downloaded only when it is actually smaller.
+              </p>
+              <p class="text-xs text-amber-700 dark:text-amber-300">
+                This mode does not promise a specific size reduction. Some files may remain unchanged.
+              </p>
+              <span id="compCostIndicator" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Free</span>
             </div>
-
-            <!-- Basic & Pro Conversion Settings -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Fine-Tune Output Settings</span>
-                <span id="compCostIndicator" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Free</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <!-- Image Quality Slider -->
-                <div>
-                  <div class="flex justify-between text-xs font-medium mb-1">
-                    <span>Image Quality</span>
-                    <span id="qualityValLabel" class="font-mono font-bold">72%</span>
-                  </div>
-                  <input id="compQualitySlider" type="range" min="25" max="95" value="72" oninput="onCustomSliderChange()" class="w-full accent-indigo-600" />
-                </div>
-
-                <!-- Resolution Scale Slider -->
-                <div>
-                  <div class="flex justify-between text-xs font-medium mb-1">
-                    <span>Resolution Scale</span>
-                    <span id="scaleValLabel" class="font-mono font-bold">1.2x</span>
-                  </div>
-                  <input id="compScaleSlider" type="range" min="0.6" max="2.0" step="0.1" value="1.2" oninput="onCustomSliderChange()" class="w-full accent-indigo-600" />
-                </div>
-
-                <!-- Target Max Size in KB (Pro Feature) -->
-                <div>
-                  <div class="flex justify-between text-xs font-medium mb-1">
-                    <span>Target Max KB <span class="text-amber-600 font-bold">(Pro)</span></span>
-                    <span class="text-[11px] text-slate-400">Optional</span>
-                  </div>
-                  <input id="targetKbInput" type="number" min="20" max="50000" placeholder="e.g. 200" oninput="onCustomSliderChange()" class="w-full px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-indigo-500" />
-                </div>
-              </div>
-            </div>
+            <input id="compQualitySlider" type="hidden" value="72" />
+            <input id="compScaleSlider" type="hidden" value="1.2" />
+            <input id="targetKbInput" type="hidden" value="" />
+            <span id="qualityValLabel" class="hidden">72%</span>
+            <span id="scaleValLabel" class="hidden">1.2x</span>
           </div>
 
           <!-- Right: Action & Result Card -->
@@ -1028,8 +979,15 @@
         });
       }
 
+      let viewerOpenSequence = 0;
+      let pdfRenderSequence = 0;
+
       async function openDocumentInViewer(file) {
+        const openId = ++viewerOpenSequence;
+        pdfRenderSequence++;
         state.viewerFile = file;
+        state.viewerPdfDoc = null;
+        state.viewerWorkbook = null;
         try {
           const history = JSON.parse(localStorage.getItem('doculite_recent_files') || '[]');
           const next = [{name:file.name, type:file.type || 'unknown', size:file.size, openedAt:Date.now()}, ...history.filter(x => x.name !== file.name)].slice(0,12);
@@ -1055,6 +1013,7 @@
 
         try {
           const arrayBuffer = await file.arrayBuffer();
+          if (openId !== viewerOpenSequence) return;
 
           if (ext === 'pdf') {
             pdfControls.classList.remove('hidden');
@@ -1063,22 +1022,53 @@
             document.getElementById('pdfZoomLabel').textContent = '115%';
             const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
             state.viewerPdfDoc = await loadingTask.promise;
+            if (openId !== viewerOpenSequence) return;
             await renderPdfPages();
           } else if (ext === 'docx') {
             const result = await window.mammoth.convertToHtml({ arrayBuffer });
-            container.innerHTML = `<div class="docx-preview max-w-3xl mx-auto text-slate-800 dark:text-slate-200">${result.value || '<p>Empty document.</p>'}</div>`;
+            if (openId !== viewerOpenSequence) return;
+            // Mammoth output comes from an untrusted document. Rebuild only
+            // known formatting elements and discard attributes/active content.
+            const parsed = new DOMParser().parseFromString(result.value || '<p>Empty document.</p>', 'text/html');
+            const preview = document.createElement('div');
+            preview.className = 'docx-preview max-w-3xl mx-auto text-slate-800 dark:text-slate-200';
+            const allowedTags = new Set(['P','BR','STRONG','B','EM','I','U','H1','H2','H3','H4','H5','H6','UL','OL','LI','TABLE','THEAD','TBODY','TR','TH','TD','BLOCKQUOTE']);
+            const copySafeNode = (source, target) => {
+              source.childNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                  target.appendChild(document.createTextNode(node.nodeValue || ''));
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                  if (allowedTags.has(node.tagName)) {
+                    const clean = document.createElement(node.tagName.toLowerCase());
+                    copySafeNode(node, clean);
+                    target.appendChild(clean);
+                  } else {
+                    copySafeNode(node, target);
+                  }
+                }
+              });
+            };
+            copySafeNode(parsed.body, preview);
+            container.replaceChildren(preview);
           } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
             const workbook = window.XLSX.read(arrayBuffer, { type: 'array' });
+            if (openId !== viewerOpenSequence) return;
             state.viewerWorkbook = workbook;
             renderExcelSheet(workbook.SheetNames[0]);
             if (workbook.SheetNames.length > 1) {
               sheetTabs.classList.remove('hidden');
-              sheetTabs.innerHTML = workbook.SheetNames.map(
-                (sheet) => `<button onclick="renderExcelSheet('${sheet.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">${sheet}</button>`
-              ).join('');
+              sheetTabs.replaceChildren();
+              workbook.SheetNames.forEach(sheet => {
+                const tab = document.createElement('button');
+                tab.type = 'button';
+                tab.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition';
+                tab.textContent = sheet;
+                tab.addEventListener('click', () => renderExcelSheet(sheet));
+                sheetTabs.appendChild(tab);
+              });
             }
           } else if (ext === 'pptx') {
-            await renderPptxSlides(arrayBuffer, container);
+            await renderPptxSlides(arrayBuffer, container, openId);
           } else {
             container.innerHTML = '<p class="text-sm text-rose-500">Unsupported file format.</p>';
           }
@@ -1090,50 +1080,88 @@
 
       async function renderPdfPages() {
         const container = document.getElementById('viewerRenderContainer');
-        if (!state.viewerPdfDoc) return;
-        container.innerHTML = '';
-        const totalPages = state.viewerPdfDoc.numPages;
+        const pdf = state.viewerPdfDoc;
+        if (!pdf || !container) return;
+        const renderId = ++pdfRenderSequence;
+        container.replaceChildren();
+        const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
 
-        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-          const page = await state.viewerPdfDoc.getPage(pageNum);
-          const viewport = page.getViewport({ scale: state.viewerPdfScale });
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          if (renderId !== pdfRenderSequence || pdf !== state.viewerPdfDoc) return;
+          const page = await pdf.getPage(pageNum);
+          if (renderId !== pdfRenderSequence || pdf !== state.viewerPdfDoc) return;
+          const cssViewport = page.getViewport({ scale: state.viewerPdfScale });
+          const pixelBudgetScale = Math.sqrt(12000000 / Math.max(1, cssViewport.width * cssViewport.height));
+          const renderScale = Math.min(dpr, pixelBudgetScale);
+          const renderViewport = page.getViewport({ scale: state.viewerPdfScale * renderScale });
+
           const wrapper = document.createElement('div');
-          wrapper.className = 'mb-4 flex flex-col items-center';
-
+          wrapper.className = 'mb-4 flex flex-col items-center w-full';
           const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
+          canvas.width = Math.max(1, Math.ceil(renderViewport.width));
+          canvas.height = Math.max(1, Math.ceil(renderViewport.height));
+          canvas.style.width = `${cssViewport.width}px`;
+          canvas.style.height = `${cssViewport.height}px`;
           canvas.className = 'rounded-lg shadow-md border border-slate-200 dark:border-slate-800 max-w-full h-auto';
-
-          const ctx = canvas.getContext('2d');
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          const ctx = canvas.getContext('2d', { alpha: false });
+          if (!ctx) throw new Error('Browser could not create a PDF rendering canvas.');
+          await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+          if (renderId !== pdfRenderSequence || pdf !== state.viewerPdfDoc) return;
 
           const label = document.createElement('span');
           label.className = 'text-[11px] text-slate-400 mt-1';
-          label.textContent = `Page ${pageNum} of ${totalPages}`;
-
-          wrapper.appendChild(canvas);
-          wrapper.appendChild(label);
+          label.textContent = `Page ${pageNum} of ${pdf.numPages}`;
+          wrapper.append(canvas, label);
           container.appendChild(wrapper);
         }
       }
 
       function changePdfZoom(delta) {
         if (!state.viewerPdfDoc) return;
-        state.viewerPdfScale = Math.min(2.5, Math.max(0.6, +(state.viewerPdfScale + delta).toFixed(2)));
-        document.getElementById('pdfZoomLabel').textContent = `${Math.round(state.viewerPdfScale * 100)}%`;
-        renderPdfPages();
+        const next = Number(state.viewerPdfScale) + Number(delta);
+        if (!Number.isFinite(next)) return;
+        state.viewerPdfScale = Math.min(4, Math.max(0.5, Number(next.toFixed(2))));
+        const label = document.getElementById('pdfZoomLabel');
+        if (label) label.textContent = `${Math.round(state.viewerPdfScale * 100)}%`;
+        renderPdfPages().catch(err => showToast('PDF preview render failed: ' + err.message, 'error'));
       }
 
       function renderExcelSheet(sheetName) {
         const container = document.getElementById('viewerRenderContainer');
-        if (!state.viewerWorkbook) return;
-        const worksheet = state.viewerWorkbook.Sheets[sheetName];
-        const htmlTable = window.XLSX.utils.sheet_to_html(worksheet);
-        container.innerHTML = `<div class="excel-preview overflow-x-auto">${htmlTable}</div>`;
+        const workbook = state.viewerWorkbook;
+        if (!container || !workbook || !workbook.Sheets[sheetName]) return;
+        const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+          header: 1, raw: false, defval: '', blankrows: true
+        });
+        const maxRows = 2000, maxCols = 100;
+        const table = document.createElement('table');
+        table.className = 'min-w-full text-xs border-collapse';
+        const tbody = document.createElement('tbody');
+        rows.slice(0, maxRows).forEach((row, ri) => {
+          const tr = document.createElement('tr');
+          tr.className = ri === 0 ? 'bg-slate-100 dark:bg-slate-800 font-bold' : 'border-t border-slate-200 dark:border-slate-700';
+          row.slice(0, maxCols).forEach(value => {
+            const cell = document.createElement(ri === 0 ? 'th' : 'td');
+            cell.className = 'px-3 py-2 text-left border border-slate-200 dark:border-slate-700 whitespace-pre-wrap break-words';
+            cell.textContent = String(value ?? '');
+            tr.appendChild(cell);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        const wrap = document.createElement('div');
+        wrap.className = 'excel-preview overflow-auto max-w-full';
+        wrap.appendChild(table);
+        if (rows.length > maxRows || rows.some(row => row.length > maxCols)) {
+          const note = document.createElement('p');
+          note.className = 'text-xs text-amber-600 p-2';
+          note.textContent = `Preview limited to ${maxRows} rows and ${maxCols} columns.`;
+          wrap.appendChild(note);
+        }
+        container.replaceChildren(wrap);
       }
 
-      async function renderPptxSlides(arrayBuffer, container) {
+      async function renderPptxSlides(arrayBuffer, container, openId = viewerOpenSequence) {
         const zip = await window.JSZip.loadAsync(arrayBuffer);
         const slideFiles = Object.keys(zip.files)
           .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
@@ -1143,6 +1171,7 @@
             return numA - numB;
           });
 
+        if (openId !== viewerOpenSequence) return;
         if (slideFiles.length === 0) {
           container.innerHTML = '<p class="text-sm text-slate-500">No slides found in this presentation.</p>';
           return;
@@ -1150,21 +1179,24 @@
 
         let slidesHtml = '<div class="space-y-4 max-w-3xl mx-auto">';
         for (let i = 0; i < slideFiles.length; i++) {
+          if (openId !== viewerOpenSequence) return;
           const xmlText = await zip.files[slideFiles[i]].async('text');
+          if (openId !== viewerOpenSequence) return;
           const parser = new DOMParser();
           const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+          if (xmlDoc.querySelector('parsererror')) throw new Error(`Slide ${i + 1} contains invalid XML.`);
           const textNodes = Array.from(xmlDoc.getElementsByTagName('a:t'));
           const paragraphs = textNodes.map((n) => n.textContent).filter(Boolean);
 
           slidesHtml += `
             <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-sm">
               <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-2">Slide ${i + 1}</div>
-              <div class="text-sm space-y-1.5">${paragraphs.length ? paragraphs.map((p) => `<p>${p}</p>`).join('') : '<p class="italic text-slate-400">(Visual/Empty Slide)</p>'}</div>
+              <div class="text-sm space-y-1.5">${paragraphs.length ? paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('') : '<p class="italic text-slate-400">(Visual/Empty Slide)</p>'}</div>
             </div>
           `;
         }
         slidesHtml += '</div>';
-        container.innerHTML = slidesHtml;
+        if (openId === viewerOpenSequence) container.innerHTML = slidesHtml;
       }
 
       async function generateSampleFile(type) {
@@ -1292,7 +1324,7 @@
 
         const cost = getCurrentCompressionCost();
         if (cost > 1 && !isProPassActive()) { openRewardedAdModal('pro_feature'); return; }
-        const chargedCost = 0; // Free basic compression; Pro quality requires rewarded Pro Pass.
+        const chargedCost = 0; // No paid/Pro feature is charged in safe optimization mode.
 
         const file = state.compFile;
         const ext = file.name.split('.').pop().toLowerCase();
@@ -1328,19 +1360,27 @@
 
           progressBar.style.width = '100%';
           progressPct.textContent = '100%';
-          progressLabel.textContent = 'Completed!';
 
-          const outName = file.name.replace(/(\.[^.]+)$/, '_compressed$1');
-          state.lastCompressedBlob = outputBlob;
-          state.lastCompressedName = outName;
-
-          const savedPct = Math.max(0, Math.round(((file.size - outputBlob.size) / file.size) * 100));
-          document.getElementById('newSizeText').textContent = formatBytes(outputBlob.size);
-          document.getElementById('savedPercentText').textContent = savedPct > 0 ? `${savedPct}% smaller` : 'Optimized';
-          document.getElementById('reDownloadBtn').classList.remove('hidden');
-
-          downloadBlob(outputBlob, outName);
-          showToast(`✅ Compressed ${file.name} (${formatBytes(outputBlob.size)})!`, 'success');
+          if (outputBlob.size >= file.size) {
+            state.lastCompressedBlob = file;
+            state.lastCompressedName = file.name;
+            progressLabel.textContent = 'No reduction — original retained.';
+            document.getElementById('newSizeText').textContent = formatBytes(file.size);
+            document.getElementById('savedPercentText').textContent = 'Original quality retained';
+            document.getElementById('reDownloadBtn').classList.add('hidden');
+            showToast('No smaller output was produced. The original file was kept unchanged.', 'info');
+          } else {
+            const outName = file.name.replace(/(\.[^.]+)$/, '_compressed$1');
+            state.lastCompressedBlob = outputBlob;
+            state.lastCompressedName = outName;
+            const savedPct = Math.round(((file.size - outputBlob.size) / file.size) * 100);
+            document.getElementById('newSizeText').textContent = formatBytes(outputBlob.size);
+            document.getElementById('savedPercentText').textContent = `${savedPct}% smaller`;
+            progressLabel.textContent = 'Completed!';
+            document.getElementById('reDownloadBtn').classList.remove('hidden');
+            downloadBlob(outputBlob, outName);
+            showToast(`Compressed ${file.name} (${formatBytes(outputBlob.size)})!`, 'success');
+          }
         } catch (err) {
           console.error(err);
           if (chargedCost > 0 && !isProPassActive()) { state.credits += chargedCost; saveUserState(); }
@@ -1349,101 +1389,23 @@
       }
 
       async function compressPdfFile(file, quality, scale, targetKb, onProgress) {
-        const arrayBuffer = await file.arrayBuffer();
-        const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const totalPages = pdfDoc.numPages;
-
-        async function buildWithParams(q, s) {
-          const outPdf = await window.PDFLib.PDFDocument.create();
-          for (let i = 1; i <= totalPages; i++) {
-            const page = await pdfDoc.getPage(i);
-            const viewport = page.getViewport({ scale: s });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.floor(viewport.width));
-            canvas.height = Math.max(1, Math.floor(viewport.height));
-            const ctx = canvas.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            const jpgDataUrl = canvas.toDataURL('image/jpeg', q);
-            const jpgBytes = await fetch(jpgDataUrl).then((r) => r.arrayBuffer());
-            const jpgImage = await outPdf.embedJpg(jpgBytes);
-            const newPage = outPdf.addPage([viewport.width, viewport.height]);
-            newPage.drawImage(jpgImage, { x: 0, y: 0, width: viewport.width, height: viewport.height });
-
-            if (onProgress) onProgress(Math.min(95, Math.round((i / totalPages) * 90)));
-          }
-          const savedBytes = await outPdf.save({ useObjectStreams: true });
-          return new Blob([savedBytes], { type: 'application/pdf' });
-        }
-
-        let blob = await buildWithParams(quality, scale);
-
-        // Adaptive second pass if user specified a strict Target Max KB
-        if (targetKb > 0 && blob.size > targetKb * 1024) {
-          const ratio = (targetKb * 1024) / blob.size;
-          const adjustedQuality = Math.max(0.2, Math.min(0.85, quality * Math.sqrt(ratio)));
-          const adjustedScale = Math.max(0.55, scale * Math.pow(ratio, 0.25));
-          blob = await buildWithParams(adjustedQuality, adjustedScale);
-        }
-
-        return blob;
+        // Preserve the original PDF byte-for-byte. This build does not yet
+        // implement a safe lossless PDF optimizer; rasterizing pages is destructive.
+        if (onProgress) onProgress(100);
+        return file;
       }
 
       async function compressOfficeZipFile(file, quality, onProgress) {
-        const arrayBuffer = await file.arrayBuffer();
-        const zip = await window.JSZip.loadAsync(arrayBuffer);
-        const mediaFiles = Object.keys(zip.files).filter((name) => /\.(jpe?g|png)$/i.test(name));
-
-        for (let i = 0; i < mediaFiles.length; i++) {
-          const path = mediaFiles[i];
-          const imgBlob = await zip.files[path].async('blob');
-          const recompressed = await recompressEmbeddedImage(imgBlob, quality);
-          if (recompressed && recompressed.size < imgBlob.size) {
-            zip.file(path, recompressed);
-          }
-          if (onProgress) onProgress(Math.min(90, Math.round(((i + 1) / Math.max(1, mediaFiles.length)) * 85)));
-        }
-
-        return await zip.generateAsync({
+        const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+        const candidate = await zip.generateAsync({
           type: 'blob',
           compression: 'DEFLATE',
           compressionOptions: { level: 9 }
+        }, meta => {
+          if (onProgress) onProgress(Math.min(95, Math.round(meta.percent)));
         });
-      }
-
-      function recompressEmbeddedImage(blob, quality) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          const url = URL.createObjectURL(blob);
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxDim = 1600;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              const ratio = Math.min(maxDim / w, maxDim / h);
-              w = Math.round(w * ratio);
-              h = Math.round(h * ratio);
-            }
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            canvas.toBlob(
-              (outBlob) => {
-                URL.revokeObjectURL(url);
-                resolve(outBlob);
-              },
-              'image/jpeg',
-              quality
-            );
-          };
-          img.onerror = () => {
-            URL.revokeObjectURL(url);
-            resolve(null);
-          };
-          img.src = url;
-        });
+        await window.JSZip.loadAsync(await candidate.arrayBuffer());
+        return candidate.size < file.size ? candidate : file;
       }
 
       function triggerManualDownload() {
@@ -1528,8 +1490,8 @@
           const quality = parseFloat(document.getElementById('imgPdfQualitySelect').value);
 
           for (const item of state.selectedImages) {
-            const jpgDataUrl = await imageFileToJpegDataUrl(item.file, quality);
-            const jpgBytes = await fetch(jpgDataUrl).then((r) => r.arrayBuffer());
+            const jpgBlob = await imageFileToJpegBlob(item.file, quality);
+            const jpgBytes = await jpgBlob.arrayBuffer();
             const embeddedImg = await pdfDoc.embedJpg(jpgBytes);
 
             let pageWidth = embeddedImg.width + margin * 2;
@@ -1564,21 +1526,29 @@
         }
       }
 
-      function imageFileToJpegDataUrl(file, quality) {
+      function imageFileToJpegBlob(file, quality) {
         return new Promise((resolve, reject) => {
-          const img = new Image();
           const url = URL.createObjectURL(file);
+          const img = new Image();
           img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-            const dataUrl = canvas.toDataURL('image/jpeg', quality);
-            URL.revokeObjectURL(url);
-            resolve(dataUrl);
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth || img.width;
+              canvas.height = img.naturalHeight || img.height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) throw new Error('Could not create image conversion canvas.');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0);
+              canvas.toBlob(blob => {
+                URL.revokeObjectURL(url);
+                if (blob) resolve(blob);
+                else reject(new Error(`Could not encode image: ${file.name}`));
+              }, 'image/jpeg', quality);
+            } catch (err) {
+              URL.revokeObjectURL(url);
+              reject(err);
+            }
           };
           img.onerror = () => {
             URL.revokeObjectURL(url);
@@ -1594,9 +1564,18 @@
       function handleMergePdfSelect(event) {
         state.mergeFiles = Array.from(event.target.files || []);
         const list = document.getElementById('mergeFileList');
-        list.innerHTML = state.mergeFiles
-          .map((f, i) => `<li class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 flex justify-between"><span>${i + 1}. ${f.name}</span><span class="text-slate-400">${formatBytes(f.size)}</span></li>`)
-          .join('');
+        list.replaceChildren();
+        state.mergeFiles.forEach((file, index) => {
+          const item = document.createElement('li');
+          item.className = 'px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 flex justify-between';
+          const name = document.createElement('span');
+          name.textContent = `${index + 1}. ${file.name}`;
+          const size = document.createElement('span');
+          size.className = 'text-slate-400';
+          size.textContent = formatBytes(file.size);
+          item.append(name, size);
+          list.appendChild(item);
+        });
       }
 
       async function executeMergePdfs() {
@@ -1633,24 +1612,24 @@
       }
 
       function parsePageRanges(rangeStr, maxPages) {
+        if (!Number.isInteger(maxPages) || maxPages < 1) throw new Error('PDF page count is invalid.');
+        const input = String(rangeStr || '').trim();
+        if (!input) throw new Error('Enter page numbers or ranges, e.g. 1-3,5.');
         const pages = new Set();
-        const parts = rangeStr.split(',').map((s) => s.trim()).filter(Boolean);
-        for (const part of parts) {
-          if (part.includes('-')) {
-            const [start, end] = part.split('-').map((n) => parseInt(n.trim(), 10));
-            if (!isNaN(start) && !isNaN(end)) {
-              for (let i = Math.max(1, start); i <= Math.min(maxPages, end); i++) {
-                pages.add(i - 1);
-              }
-            }
-          } else {
-            const num = parseInt(part, 10);
-            if (!isNaN(num) && num >= 1 && num <= maxPages) {
-              pages.add(num - 1);
-            }
+        for (const raw of input.split(',')) {
+          const part = raw.trim();
+          const match = part.match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+          if (!match) throw new Error(`Invalid page range: "${part}". Use formats like 1, 2-4, 7.`);
+          const from = Number(match[1]);
+          const to = match[2] === undefined ? from : Number(match[2]);
+          if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) ||
+              from < 1 || to < 1 || from > maxPages || to > maxPages) {
+            throw new Error(`Page numbers must be between 1 and ${maxPages}.`);
           }
+          if (from > to) throw new Error(`Reversed page range: "${part}".`);
+          for (let n = from; n <= to; n++) pages.add(n - 1);
         }
-        return Array.from(pages).sort((a, b) => a - b);
+        return [...pages].sort((a,b) => a-b);
       }
 
       async function executeSplitPdf() {
@@ -1663,18 +1642,12 @@
           showToast('Enter page numbers or ranges (e.g., 1-2, 4).', 'error');
           return;
         }
-        if (!consumeOperationCost(1, 'insufficient')) return;
-
         try {
           const { PDFDocument } = window.PDFLib;
           const srcBytes = await state.splitFile.arrayBuffer();
           const srcPdf = await PDFDocument.load(srcBytes);
           const indices = parsePageRanges(rangeText, srcPdf.getPageCount());
-
-          if (indices.length === 0) {
-            showToast(`Invalid page range. This PDF has ${srcPdf.getPageCount()} pages.`, 'error');
-            return;
-          }
+          if (!consumeOperationCost(1, 'insufficient')) return;
 
           const newPdf = await PDFDocument.create();
           const copied = await newPdf.copyPages(srcPdf, indices);
@@ -1776,7 +1749,30 @@
       async function pdfStudioDownload(){if(!pdfStudioRequire())return;try{const out=await pdfStudioBuild();const bytes=await out.save();downloadBlob(new Blob([bytes],{type:'application/pdf'}),'DocuLite_Edited.pdf');}catch(e){showToast('PDF export error: '+e.message,'error');}}
       async function pdfStudioExtractText(){if(!pdfStudioRequire())return;try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;let all='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();all+=`\n--- Page ${i} ---\n`+c.items.map(x=>x.str).join(' ')+'\n';}downloadBlob(new Blob([all],{type:'text/plain;charset=utf-8'}),'DocuLite_Extracted_Text.txt');}catch(e){showToast('Text extraction failed: '+e.message,'error');}}
       async function pdfStudioExportImages(){if(!pdfStudioRequire())return;try{const pdf=await pdfjsLib.getDocument({data:await state.pdfStudioFile.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.5});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const blob=await new Promise(r=>c.toBlob(r,'image/png'));downloadBlob(blob,`DocuLite_Page_${i}.png`);}showToast('PNG pages export ho gaye.','success');}catch(e){showToast('PNG export failed: '+e.message,'error');}}
-      function exportCurrentOfficeText(){const f=state.viewerFile;if(!f){showToast('Pehle Viewer me document open karein.','error');return;}const ext=f.name.split('.').pop().toLowerCase();if(ext==='docx'&&window.mammoth){f.arrayBuffer().then(b=>mammoth.extractRawText({arrayBuffer:b})).then(r=>downloadBlob(new Blob([r.value],{type:'text/plain;charset=utf-8'}),f.name.replace(/\.docx$/i,'.txt'))).catch(e=>showToast(e.message,'error'));}else if(['xlsx','xls','csv'].includes(ext)&&window.XLSX){f.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});const csv=wb.SheetNames.map(n=>`# ${n}\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n\n');downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),f.name.replace(/\.(xlsx|xls|csv)$/i,'.csv'));});}else showToast('Ye export option DOCX, XLSX, XLS ya CSV ke liye hai.','info');}
+      async function exportCurrentOfficeText() {
+        const file = state.viewerFile;
+        if (!file) { showToast('Pehle Viewer me document open karein.', 'error'); return; }
+        const ext = file.name.split('.').pop().toLowerCase();
+        try {
+          if (ext === 'docx' && window.mammoth) {
+            const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+            downloadBlob(new Blob([result.value || ''], {type:'text/plain;charset=utf-8'}),
+              file.name.replace(/\.docx$/i, '.txt'));
+          } else if (['xlsx','xls','csv'].includes(ext) && window.XLSX) {
+            const wb = window.XLSX.read(await file.arrayBuffer(), {type:'array'});
+            const csv = wb.SheetNames.map(name =>
+              `# ${name}\n${window.XLSX.utils.sheet_to_csv(wb.Sheets[name])}`
+            ).join('\n\n');
+            downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}),
+              file.name.replace(/\.(xlsx|xls|csv)$/i, '.csv'));
+          } else {
+            showToast('Ye export option DOCX, XLSX, XLS ya CSV ke liye hai.', 'info');
+          }
+        } catch (err) {
+          showToast('Office text export failed: ' + err.message, 'error');
+        }
+      }
+
       function downloadCurrentOfficeAsCopy(){if(!state.viewerFile){showToast('Pehle file open karein.','error');return;}downloadBlob(state.viewerFile,state.viewerFile.name);}
       function showRecentFiles(){const el=document.getElementById('recentFilesList');try{const items=JSON.parse(localStorage.getItem('doculite_recent_files')||'[]');el.innerHTML=items.length?items.map(x=>`<div class="py-1 border-b border-slate-100 dark:border-slate-800">${escapeHtml(x.name)} • ${formatBytes(x.size)} • ${new Date(x.openedAt).toLocaleString()}</div>`).join(''):'No recent files yet. Only file names and metadata are saved; file contents are not stored.';}catch(e){el.textContent='History unavailable.';}}
       function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
