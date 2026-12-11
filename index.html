@@ -163,7 +163,7 @@
     </div>
     
     <!-- Tool Navigation Tabs -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
       <button id="tab-viewer" onclick="switchStudioTab('viewer')" class="studio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2">
         <span>👁️</span>
         <span>Doc Viewer <span class="hidden lg:inline text-[11px] opacity-80">(Free)</span></span>
@@ -1389,10 +1389,35 @@
       }
 
       async function compressPdfFile(file, quality, scale, targetKb, onProgress) {
-        // Preserve the original PDF byte-for-byte. This build does not yet
-        // implement a safe lossless PDF optimizer; rasterizing pages is destructive.
-        if (onProgress) onProgress(100);
-        return file;
+        if (onProgress) onProgress(25);
+        const arrayBuffer = await file.arrayBuffer();
+        const { PDFDocument } = window.PDFLib;
+        if (!PDFDocument) {
+          if (onProgress) onProgress(100);
+          return file;
+        }
+        try {
+          const pdfDoc = await PDFDocument.load(arrayBuffer, { updateMetadata: false });
+          if (onProgress) onProgress(60);
+          // Clean up metadata bloat if safe, while preserving all vector graphics, fonts, and text
+          try {
+            pdfDoc.setTitle('');
+            pdfDoc.setAuthor('');
+            pdfDoc.setSubject('');
+            pdfDoc.setKeywords([]);
+            pdfDoc.setProducer('DocuLite Studio');
+            pdfDoc.setCreator('DocuLite Studio');
+          } catch (_) {}
+          const savedBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
+          if (onProgress) onProgress(95);
+          const candidateBlob = new Blob([savedBytes], { type: 'application/pdf' });
+          if (onProgress) onProgress(100);
+          // Strictly return smaller output only; never inflate size!
+          return candidateBlob.size < file.size ? candidateBlob : file;
+        } catch (e) {
+          if (onProgress) onProgress(100);
+          return file;
+        }
       }
 
       async function compressOfficeZipFile(file, quality, onProgress) {
@@ -1490,9 +1515,16 @@
           const quality = parseFloat(document.getElementById('imgPdfQualitySelect').value);
 
           for (const item of state.selectedImages) {
-            const jpgBlob = await imageFileToJpegBlob(item.file, quality);
-            const jpgBytes = await jpgBlob.arrayBuffer();
-            const embeddedImg = await pdfDoc.embedJpg(jpgBytes);
+            const isPng = item.file.type === 'image/png' || /\.png$/i.test(item.file.name);
+            let embeddedImg;
+            if (isPng && quality >= 0.9) {
+              const pngBytes = await item.file.arrayBuffer();
+              embeddedImg = await pdfDoc.embedPng(pngBytes);
+            } else {
+              const jpgBlob = await imageFileToJpegBlob(item.file, quality);
+              const jpgBytes = await jpgBlob.arrayBuffer();
+              embeddedImg = await pdfDoc.embedJpg(jpgBytes);
+            }
 
             let pageWidth = embeddedImg.width + margin * 2;
             let pageHeight = embeddedImg.height + margin * 2;
@@ -1537,9 +1569,11 @@
               canvas.height = img.naturalHeight || img.height;
               const ctx = canvas.getContext('2d');
               if (!ctx) throw new Error('Could not create image conversion canvas.');
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
               ctx.fillStyle = '#ffffff';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
-              ctx.drawImage(img, 0, 0);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
               canvas.toBlob(blob => {
                 URL.revokeObjectURL(url);
                 if (blob) resolve(blob);
@@ -1660,6 +1694,49 @@
           showToast('Split failed: ' + err.message, 'error');
         }
       }
+
+      // Enable Drag & Drop on Viewer & Compressor dropzones
+      function attachDropzone(zoneEl, inputEl, onFileSelected) {
+        if (!zoneEl) return;
+        ['dragenter', 'dragover'].forEach((evtName) => {
+          zoneEl.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            zoneEl.classList.add('border-indigo-500', 'bg-indigo-50/40', 'dark:bg-indigo-950/30');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evtName) => {
+          zoneEl.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            zoneEl.classList.remove('border-indigo-500', 'bg-indigo-50/40', 'dark:bg-indigo-950/30');
+          });
+        });
+        zoneEl.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          if (dt && dt.files && dt.files.length > 0) {
+            if (inputEl) {
+              try { inputEl.files = dt.files; } catch (_) {}
+            }
+            onFileSelected(dt.files);
+          }
+        });
+      }
+      attachDropzone(document.getElementById('viewerDropzone'), document.getElementById('viewerFileInput'), (files) => {
+        if (files[0]) openDocumentInViewer(files[0]);
+      });
+      const compLabelEl = document.getElementById('compSelectedLabel')?.closest('label');
+      attachDropzone(compLabelEl, document.getElementById('compFileInput'), (files) => {
+        if (files[0]) setCompressorFile(files[0]);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeRewardedAdModal();
+          toggleGuideModal(false);
+          togglePrivacyModal(false);
+        }
+      });
 
       // Initialize app state on load
       loadUserState();
