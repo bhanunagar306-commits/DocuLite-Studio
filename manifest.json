@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "DocuLite Studio — Universal Document Workspace",
+  "name": "DocuLite FREE \u2014 Lossless PDF, Office & Image Studio",
   "short_name": "DocuLite",
-  "description": "Free document viewer, PDF tools, compressor and office utilities.",
+  "description": "100% Free & Offline Document Converter, Compressor, Merger & Splitter with Lossless Quality.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -15,7 +15,8 @@
   "orientation": "any",
   "categories": [
     "productivity",
-    "utilities"
+    "utilities",
+    "office"
   ],
   "icons": [
     {
